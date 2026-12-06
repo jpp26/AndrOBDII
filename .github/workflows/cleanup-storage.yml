@@ -1,0 +1,51 @@
+name: Limpieza de storage (artifacts y caches)
+
+# Copiar a .github/workflows/cleanup-storage.yml en cada repo.
+on:
+  schedule:
+    - cron: '0 6 * * 0'   # domingos 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Solo listar, no borrar'
+        type: boolean
+        default: true
+      artifact_days:
+        description: 'Borrar artifacts con más de N días'
+        default: '7'
+      cache_days:
+        description: 'Borrar caches sin uso en N días'
+        default: '7'
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      A_DAYS: ${{ inputs.artifact_days || '7' }}
+      C_DAYS: ${{ inputs.cache_days || '7' }}
+    steps:
+      - name: Artifacts viejos
+        run: |
+          cut=$(date -u -d "-$A_DAYS days" +%Y-%m-%dT%H:%M:%SZ)
+          gh api "repos/$REPO/actions/artifacts?per_page=100" --paginate \
+            --jq ".artifacts[] | select(.created_at < \"$cut\") | .id" |
+          while read -r id; do
+            echo "artifact $id"
+            [ "$DRY" = "true" ] || gh api -X DELETE "repos/$REPO/actions/artifacts/$id"
+          done
+      - name: Caches sin uso
+        run: |
+          cut=$(date -u -d "-$C_DAYS days" +%Y-%m-%dT%H:%M:%SZ)
+          gh api "repos/$REPO/actions/caches?per_page=100" --paginate \
+            --jq ".actions_caches[] | select(.last_accessed_at < \"$cut\") | .id" |
+          while read -r id; do
+            echo "cache $id"
+            [ "$DRY" = "true" ] || gh api -X DELETE "repos/$REPO/actions/caches/$id"
+          done
