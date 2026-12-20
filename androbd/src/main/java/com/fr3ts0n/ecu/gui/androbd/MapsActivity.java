@@ -112,7 +112,7 @@ public class MapsActivity extends AppCompatActivity implements JppLocation.Callb
 			if (!JppLocation.hasPermission(this))
 			{
 				ActivityCompat.requestPermissions(this,
-					new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_LOCATION);
+					new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_LOCATION);
 			}
 		}
 		updateColorButton();

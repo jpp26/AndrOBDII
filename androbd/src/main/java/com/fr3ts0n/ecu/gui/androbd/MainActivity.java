@@ -2026,7 +2026,7 @@ public class MainActivity extends PluginManager
         {
             prefs.edit().putBoolean("jpp_location_asked", true).apply();
             ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_LOCATION);
+                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_LOCATION);
         }
         TripRecorder.get().start(this);
     }
