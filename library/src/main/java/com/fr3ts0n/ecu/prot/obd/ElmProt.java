@@ -77,6 +77,48 @@ public class ElmProt
 	static private PROT preferredProtocol = PROT.ELM_PROT_AUTO;
 	
 	/**
+	 * protocols tried one by one when the adapter's own automatic search fails
+	 * (0 = adapter automatic; then KWP fast, KWP slow, ISO 9141-2, CAN, VPW, PWM)
+	 */
+	private static final int[] AUTO_FALLBACK_PROTOCOLS = {0, 5, 4, 3, 6, 2, 1};
+	/** number of connect failures before the next protocol is tried */
+	private static final int FAILURES_PER_PROTOCOL = 2;
+	private int fallbackIndex = 0;
+	private int connectFailures = 0;
+
+	/**
+	 * Get the protocol number to be sent to the adapter.
+	 * With preferred protocol "Automatic" this walks through the fallback list
+	 * after repeated connect failures, so old cars (ISO 9141 / KWP) get found.
+	 */
+	private int activeProtocolOrdinal()
+	{
+		if (preferredProtocol != PROT.ELM_PROT_AUTO)
+		{
+			return preferredProtocol.ordinal();
+		}
+		return AUTO_FALLBACK_PROTOCOLS[fallbackIndex];
+	}
+
+	/** count a connect failure and move on to the next protocol when needed */
+	private void registerConnectFailure()
+	{
+		if (preferredProtocol != PROT.ELM_PROT_AUTO) return;
+		if (++connectFailures >= FAILURES_PER_PROTOCOL)
+		{
+			connectFailures = 0;
+			fallbackIndex = (fallbackIndex + 1) % AUTO_FALLBACK_PROTOCOLS.length;
+			log.info("Trying protocol " + PROT.values()[AUTO_FALLBACK_PROTOCOLS[fallbackIndex]]);
+		}
+	}
+
+	/** ECU found: remember the working protocol */
+	private void resetConnectFailures()
+	{
+		connectFailures = 0;
+	}
+
+	/**
 	 * list of identified ECU addresses
 	 */
 	private final TreeSet<Integer> ecuAddresses = new TreeSet<Integer>();
@@ -585,6 +627,8 @@ public class ElmProt
 	{
 		// reset all learned protocol data
 		super.reset();
+		fallbackIndex = 0;
+		connectFailures = 0;
 		// either RESET or INFO command needs to be enabled
 		if (CMD.RESET.isEnabled())
 		{ sendCommand(CMD.RESET, 0); }
@@ -622,7 +666,7 @@ public class ElmProt
 		cmdQueue.addAll(customInitCommands);
 		
 		// set to preferred protocol
-		pushCommand(CMD.SETPROT, preferredProtocol.ordinal());
+		pushCommand(CMD.SETPROT, activeProtocolOrdinal());
 		
 		// initialize adaptive timing handler
 		mAdaptiveTiming.initialize();
@@ -791,10 +835,11 @@ public class ElmProt
 					case BUSBUSY:
 					case FBERROR:
 						setStatus(STAT.DISCONNECTED);
+						registerConnectFailure();
 						// re-queue last command
 						cmdQueue.add(String.valueOf(lastCommand));
 						// queue setting to preferred protocol
-						pushCommand(CMD.SETPROT, preferredProtocol.ordinal());
+						pushCommand(CMD.SETPROT, activeProtocolOrdinal());
 						// Initialize adaptive timing
 						mAdaptiveTiming.initialize();
 						// immediately close current protocol
@@ -830,7 +875,7 @@ public class ElmProt
 						// increase OBD timeout since we may expect answers too fast
 						mAdaptiveTiming.adapt(true);
 						// set to preferred protocol
-						pushCommand(CMD.SETPROT, preferredProtocol.ordinal());
+						pushCommand(CMD.SETPROT, activeProtocolOrdinal());
 						// NO break here since reaction is only quqeued
 					
 					case MODEL:
@@ -871,6 +916,7 @@ public class ElmProt
 							}
 							
 							// all queued commands are sent -> we are done detecting ECUs
+							if (status == STAT.ECU_DETECT) resetConnectFailures();
 							setStatus(status == STAT.ECU_DETECT ? STAT.ECU_DETECTED : status);
 							
 							switch (service)
