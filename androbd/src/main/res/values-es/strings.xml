@@ -199,6 +199,12 @@
     <string name="jpp_bt_permission_needed">Se necesita el permiso de Bluetooth para conectar con el adaptador OBD-II</string>
     <string name="jpp_connecting">CONECTANDO… (toca para cancelar)</string>
     <string name="jpp_connected_status">Conectado: %1$s\n%2$s</string>
+    <string name="jpp_settings">Ajustes</string>
+    <string name="jpp_diagnostics">Diagnóstico</string>
+    <string name="jpp_monitors">Monitores</string>
+    <string name="jpp_status_connected">Conectado\n%1$s · %2$s</string>
+    <string name="jpp_status_not_connected">Sin conexión</string>
+    <string name="jpp_status_connecting">Conectando…</string>
     <string name="jpp_connection_lost">Se perdió la conexión con el adaptador OBD-II</string>
     <string name="jpp_live_data">Datos en vivo</string>
     <string name="jpp_read_codes">Leer códigos de falla</string>

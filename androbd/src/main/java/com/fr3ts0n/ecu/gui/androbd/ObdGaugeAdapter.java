@@ -91,7 +91,7 @@ class ObdGaugeAdapter extends ArrayAdapter<EcuDataPv>
 		int pidColor = ColorAdapter.getItemColor(currPv);
 
 		// Taint background with PID color
-		convertView.setBackgroundColor(pidColor & 0x10FFFFFF);
+		convertView.setBackgroundColor(android.graphics.Color.BLACK);
 		// set new values for display
 		holder.tvDescr.setText(String.valueOf(currPv.get(EcuDataPv.FID_DESCRIPT)));
 

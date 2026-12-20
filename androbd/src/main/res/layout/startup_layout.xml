@@ -4,36 +4,42 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#4A4A4A"
     android:orientation="vertical">
 
+    <!-- connection status bar -->
+    <TextView
+        android:id="@+id/txt_conn_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#2E2E2E"
+        android:gravity="center"
+        android:minHeight="52dp"
+        android:padding="8dp"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <!-- not connected: logo + big CONNECT button + adapter selection -->
     <LinearLayout
+        android:id="@+id/panel_offline"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="#20FFFFFF"
-        android:gravity="center">
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp">
 
         <ImageView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
             android:adjustViewBounds="true"
-            android:maxWidth="200dp"
-            android:maxHeight="200dp"
             android:contentDescription="@string/logo"
+            android:maxWidth="180dp"
+            android:maxHeight="180dp"
             android:src="@drawable/logo" />
-    </LinearLayout>
-
-    <!-- not connected: big CONNECT button + adapter selection -->
-    <LinearLayout
-        android:id="@+id/panel_offline"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_connect"
@@ -43,7 +49,7 @@
             android:text="@string/jpp_connect"
             android:textSize="20sp"
             android:textStyle="bold"
-            app:cornerRadius="16dp" />
+            app:cornerRadius="8dp" />
 
         <TextView
             android:id="@+id/txt_adapter"
@@ -55,172 +61,102 @@
             android:gravity="center"
             android:onClick="onAdapterTypeClicked"
             android:padding="8dp"
+            android:textColor="#D0D0D0"
             android:textAppearance="@android:style/TextAppearance.Small" />
     </LinearLayout>
 
-    <!-- connected: main functions -->
+    <!-- connected: icon grid + disconnect bar -->
     <LinearLayout
         android:id="@+id/panel_online"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/txt_conn_status"
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingBottom="8dp"
-            android:textAppearance="@android:style/TextAppearance.Medium"
-            android:textStyle="bold" />
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            <GridLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="2"
+                android:padding="8dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_dashboard"
-                android:layout_width="0dp"
-                android:layout_height="72dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:onClick="onHomeDashboard"
-                android:text="@string/jpp_dashboard"
-                android:textSize="16sp"
-                app:cornerRadius="14dp" />
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeSettings">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_settings" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_settings" />
+                </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_live_data"
-                android:layout_width="0dp"
-                android:layout_height="72dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:onClick="onHomeLiveData"
-                android:text="@string/jpp_live_data"
-                android:textSize="16sp"
-                app:cornerRadius="14dp" />
-        </LinearLayout>
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeReadCodes">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_build" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_diagnostics" />
+                </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeDashboard">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_speedometer" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_dashboard" />
+                </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_codes"
-                android:layout_width="0dp"
-                android:layout_height="72dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:onClick="onHomeReadCodes"
-                android:text="@string/jpp_read_codes"
-                android:textSize="16sp"
-                app:backgroundTint="#E65100"
-                app:cornerRadius="14dp" />
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeLiveData">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_chart" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_monitors" />
+                </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_clear_codes"
-                android:layout_width="0dp"
-                android:layout_height="72dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:onClick="onHomeClearCodes"
-                android:text="@string/jpp_clear_codes"
-                android:textSize="16sp"
-                app:backgroundTint="#C62828"
-                app:cornerRadius="14dp" />
-        </LinearLayout>
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeVehicleInfo">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_info" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_vehicle_info" />
+                </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeCustomizeDashboard">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_filter" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_customize_dashboard" />
+                </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_customize"
-                android:layout_width="0dp"
-                android:layout_height="64dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:onClick="onHomeCustomizeDashboard"
-                android:text="@string/jpp_customize_dashboard"
-                android:textSize="14sp"
-                app:backgroundTint="#2E7D32"
-                app:cornerRadius="14dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_vehicle_info"
-                android:layout_width="0dp"
-                android:layout_height="64dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:onClick="onHomeVehicleInfo"
-                android:text="@string/jpp_vehicle_info"
-                android:textSize="14sp"
-                app:backgroundTint="#1565C0"
-                app:cornerRadius="14dp" />
-        </LinearLayout>
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeClearCodes">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_delete" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_clear_codes" />
+                </LinearLayout>
+            </GridLayout>
+        </ScrollView>
 
         <TextView
             android:id="@+id/txt_disconnect"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:background="#2E2E2E"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
+            android:minHeight="52dp"
             android:onClick="onConnectButtonClicked"
-            android:padding="8dp"
             android:text="@string/jpp_disconnect_link"
-            android:textAppearance="@android:style/TextAppearance.Small" />
+            android:textColor="#FF5252"
+            android:textSize="16sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
-        android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="#2E2E2E"
         android:gravity="bottom"
-        android:background="#40000000">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:contentDescription="@string/url_app_mainpage"
-            android:focusable="true"
-            android:gravity="center"
-            android:onClick="browseClickedUrl"
-            android:text="@string/app_name"
-            android:textAppearance="@android:style/TextAppearance.Small"
-            android:textStyle="bold"/>
+        android:orientation="vertical">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clickable="true"
             android:contentDescription="@string/url_app_releases"
-            android:enabled="true"
             android:focusable="true"
             android:gravity="center"
             android:onClick="browseClickedUrl"
             android:text="@string/app_version"
-            android:textAppearance="@android:style/TextAppearance.Small"/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="@string/copyright_fr3ts0n"
-            android:textAppearance="@android:style/TextAppearance.Small"
-            />
+            android:textColor="#9E9E9E"
+            android:textAppearance="@android:style/TextAppearance.Small" />
     </LinearLayout>
 
     <ListView

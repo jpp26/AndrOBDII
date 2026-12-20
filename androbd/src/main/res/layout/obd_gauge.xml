@@ -4,22 +4,33 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="top"
+    android:background="#000000"
     android:orientation="vertical"
-    android:paddingVertical="2dp"
-    android:paddingHorizontal="10dp">
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="6dp">
 
-    <com.github.anastr.speedviewlib.AwesomeSpeedometer
-        android:id="@+id/chart"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        app:sv_backgroundCircleColor="#A0000000"
-        app:sv_speedTextPosition="BOTTOM_CENTER"
-        app:sv_speedometerColor="#20FFFFFF"
-        app:sv_speedometerMode="TOP"
-        app:sv_indicatorColor="#ffffffff"
-        app:sv_cutPadding="15dp"
-        app:sv_withTremble="false" />
+        android:background="@drawable/gauge_bezel"
+        android:padding="6dp">
+
+        <com.github.anastr.speedviewlib.AwesomeSpeedometer
+            android:id="@+id/chart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            app:sv_backgroundCircleColor="#101010"
+            app:sv_indicatorColor="#E53935"
+            app:sv_markColor="#FFFFFF"
+            app:sv_speedTextColor="#FFFFFF"
+            app:sv_speedTextPosition="BOTTOM_CENTER"
+            app:sv_speedometerColor="#30FFFFFF"
+            app:sv_speedometerMode="NORMAL"
+            app:sv_textColor="#FFFFFF"
+            app:sv_unitTextColor="#BDBDBD"
+            app:sv_withTremble="false" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/label"
@@ -27,6 +38,9 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:gravity="center_horizontal"
-        android:text="TextView" />
+        android:paddingTop="4dp"
+        android:text="TextView"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold" />
 
 </LinearLayout>

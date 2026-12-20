@@ -1872,8 +1872,12 @@ public class MainActivity extends PluginManager
             String name = (mode == MODE.DEMO)
                     ? getString(R.string.jpp_adapter_demo)
                     : (mConnectedDeviceName != null ? mConnectedDeviceName : getMediumLabel(CommService.medium));
-            ((android.widget.TextView) status).setText(
-                    getString(R.string.jpp_connected_status, name, lastElmStatusText));
+            String elmState = (lastElmStatusText == null) ? "" : String.valueOf(lastElmStatusText);
+            ((android.widget.TextView) status).setText(connected
+                    ? getString(R.string.jpp_status_connected, name, elmState)
+                    : getString(connecting
+                            ? R.string.jpp_status_connecting
+                            : R.string.jpp_status_not_connected));
         }
         View info = findViewById(R.id.txt_adapter);
         if (info instanceof android.widget.TextView)
@@ -1941,6 +1945,12 @@ public class MainActivity extends PluginManager
             setObdService(ObdProt.OBD_SVC_NONE, null);
         }
         updateMenuVisibility();
+    }
+
+    /** start screen: settings */
+    public void onHomeSettings(View view)
+    {
+        startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS);
     }
 
     /** start screen: live data list */
