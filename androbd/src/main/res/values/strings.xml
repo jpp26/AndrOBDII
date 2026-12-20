@@ -386,4 +386,16 @@ period of time while the ECU recalibrates itself.
     <string name="jpp_search_other">Search for another device</string>
     <string name="jpp_bt_not_available">Bluetooth is not available on this device</string>
     <string name="jpp_bt_permission_needed">Bluetooth permission is required to connect to the OBD-II adapter</string>
+    <string name="jpp_connecting">CONNECTING… (tap to cancel)</string>
+    <string name="jpp_connected_status">Connected: %1$s\n%2$s</string>
+    <string name="jpp_connection_lost">Connection to the OBD-II adapter lost</string>
+    <string name="jpp_live_data">Live data</string>
+    <string name="jpp_read_codes">Read fault codes</string>
+    <string name="jpp_clear_codes">Clear fault codes</string>
+    <string name="jpp_customize_dashboard">Customize dashboard</string>
+    <string name="jpp_vehicle_info">Vehicle info</string>
+    <string name="jpp_disconnect_link">Disconnect</string>
+    <string name="jpp_dashboard_empty">Select the gauges for your dashboard first</string>
+    <string name="jpp_dashboard_default">Default</string>
+    <string name="jpp_dashboard">Dashboard</string>
 </resources>

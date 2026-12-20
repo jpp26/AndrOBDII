@@ -864,18 +864,35 @@ public class ElmProt
 
 					case NODATA:
 						setStatus(STAT.NODATA);
-						// re-queue next data item
-						if (service != OBD_SVC_NONE)
+						// re-queue next data item (only for PID based services;
+						// for fault codes NO DATA just means this code type is not supported)
+						if (service == OBD_SVC_DATA
+							|| service == OBD_SVC_FREEZEFRAME
+							|| service == OBD_SVC_VEH_INFO
+							|| service == OBD_SVC_CTRL_MODE)
 						{
 							cmdQueue.add(
 								String.valueOf(
 									createTelegram(emptyBuffer, service, getNextSupportedPid()))
 							);
 						}
+						else if ((service == OBD_SVC_READ_CODES
+							|| service == OBD_SVC_PENDINGCODES
+							|| service == OBD_SVC_PERMACODES)
+							&& tCodes.isEmpty())
+						{
+							// some ECUs answer NO DATA if no fault code is stored
+							tCodes.put(0, new com.fr3ts0n.ecu.ObdCodeItem(0,
+								Messages.getString("no.trouble.codes.set")));
+						}
 						// increase OBD timeout since we may expect answers too fast
 						mAdaptiveTiming.adapt(true);
-						// set to preferred protocol
-						pushCommand(CMD.SETPROT, activeProtocolOrdinal());
+						// set to preferred protocol, but only while no ECU was found yet:
+						// re-setting the protocol forces a new (slow) protocol search
+						if (ecuAddresses.isEmpty())
+						{
+							pushCommand(CMD.SETPROT, activeProtocolOrdinal());
+						}
 						// NO break here since reaction is only quqeued
 					
 					case MODEL:

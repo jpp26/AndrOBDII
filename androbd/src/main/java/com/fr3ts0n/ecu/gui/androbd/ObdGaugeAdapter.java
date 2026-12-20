@@ -95,13 +95,18 @@ class ObdGaugeAdapter extends ArrayAdapter<EcuDataPv>
 		// set new values for display
 		holder.tvDescr.setText(String.valueOf(currPv.get(EcuDataPv.FID_DESCRIPT)));
 
-		Number minValue = (Number) currPv.get(EcuDataPv.FID_MIN);
-		Number maxValue = (Number) currPv.get(EcuDataPv.FID_MAX);
-		Number value =    (Number) currPv.get(EcuDataPv.FID_VALUE);
+		Object rawMin = currPv.get(EcuDataPv.FID_MIN);
+		Object rawMax = currPv.get(EcuDataPv.FID_MAX);
+		Number minValue = (rawMin instanceof Number) ? (Number) rawMin : null;
+		Number maxValue = (rawMax instanceof Number) ? (Number) rawMax : null;
+		Object rawValue = currPv.get(EcuDataPv.FID_VALUE);
+		Number value = (rawValue instanceof Number) ? (Number) rawValue : Float.valueOf(0);
 		String format = (String) currPv.get(EcuDataPv.FID_FORMAT);
 
 		if (minValue == null) minValue = 0f;
 		if (maxValue == null) maxValue = 255f;
+		// gauge needs a valid range (min < max)
+		if (maxValue.floatValue() <= minValue.floatValue()) maxValue = minValue.floatValue() + 1f;
 
 		// Tick triangles show in PID color
 		holder.gauge.setTrianglesColor(pidColor);

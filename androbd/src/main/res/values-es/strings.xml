@@ -197,4 +197,16 @@
     <string name="jpp_search_other">Buscar otro dispositivo</string>
     <string name="jpp_bt_not_available">Bluetooth no está disponible en este equipo</string>
     <string name="jpp_bt_permission_needed">Se necesita el permiso de Bluetooth para conectar con el adaptador OBD-II</string>
+    <string name="jpp_connecting">CONECTANDO… (toca para cancelar)</string>
+    <string name="jpp_connected_status">Conectado: %1$s\n%2$s</string>
+    <string name="jpp_connection_lost">Se perdió la conexión con el adaptador OBD-II</string>
+    <string name="jpp_live_data">Datos en vivo</string>
+    <string name="jpp_read_codes">Leer códigos de falla</string>
+    <string name="jpp_clear_codes">Borrar códigos de falla</string>
+    <string name="jpp_customize_dashboard">Personalizar dashboard</string>
+    <string name="jpp_vehicle_info">Info del vehículo</string>
+    <string name="jpp_disconnect_link">Desconectar</string>
+    <string name="jpp_dashboard_empty">Primero elige los indicadores de tu dashboard</string>
+    <string name="jpp_dashboard_default">Por defecto</string>
+    <string name="jpp_dashboard">Dashboard</string>
 </resources>

@@ -61,6 +61,28 @@ public class DashBoardActivity extends AppCompatActivity
 	 * For passing the resource id of the <code>dashboard display</code>
 	 */
 	public static final String RES_ID = "RES_ID";
+	/**
+	 * For passing the mnemonics of the measurements to be shown (user dashboard)
+	 */
+	public static final String MNEMONICS = "MNEMONICS";
+
+	/** mnemonics of the user dashboard (null if started with list positions) */
+	private transient String[] mnemonics;
+
+	/** re-apply the PID limitation, the vehicle's PID list may arrive after start */
+	private final Runnable fixedPidRefresher = new Runnable()
+	{
+		@Override
+		public void run()
+		{
+			if (!pidNumbers.isEmpty())
+			{
+				ObdProt.resetFixedPid();
+				MainActivity.setFixedPids(pidNumbers);
+			}
+			mHandler.postDelayed(this, 3000);
+		}
+	};
 
 	/**
 	 * Minimum size for gauges to be displayed
@@ -128,8 +150,8 @@ public class DashBoardActivity extends AppCompatActivity
 						Gauge gauge = itemView.findViewById(R.id.chart);
 						if(gauge != null)
 						{
-							Number val = (Number)currPv.get(EcuDataPv.FID_VALUE);
-							gauge.speedTo(val.floatValue());
+							Object val = currPv.get(EcuDataPv.FID_VALUE);
+							if (val instanceof Number) gauge.speedTo(((Number) val).floatValue());
 						}
 					}
 					break;
@@ -151,31 +173,52 @@ public class DashBoardActivity extends AppCompatActivity
 		MIN_GAUGE_SIZE = Math.min( metrics.densityDpi * 15 / 10,
 								   Math.min(metrics.widthPixels, metrics.heightPixels));
 
+		int count = (mnemonics != null) ? mnemonics.length
+				: (positions != null ? positions.length : 0);
+		count = Math.max(1, Math.min(count, rowCols.length - 1));
+
 		int height = metrics.heightPixels;
 		int width = metrics.widthPixels;
-		int numColumns = Math.max(1, Math.min(positions.length, width / MIN_GAUGE_SIZE));
-		int numRows = Math.max(1, Math.min(positions.length, height / MIN_GAUGE_SIZE));
+		int numColumns = Math.max(1, Math.min(count, width / MIN_GAUGE_SIZE));
+		int numRows = Math.max(1, Math.min(count, height / MIN_GAUGE_SIZE));
 
 		// distribute gauges on screen
-		if(positions.length < numColumns*numRows)
+		if(count < numColumns*numRows)
 		{
 			// read for corresponding number of gauges & orientation
-			numColumns = rowCols[positions.length][(width>height)?0:1];
+			numColumns = rowCols[count][(width>height)?0:1];
 		}
 		/* get grid object */
 		grid.setNumColumns(numColumns);
 
 		adapter.clear();
 		pidNumbers.clear();
-		for (int position : positions)
+		if (mnemonics != null)
 		{
-			// get corresponding Process variable
-			EcuDataPv currPv = (EcuDataPv) mAdapter.getItem(position);
-			if (currPv != null)
+			// user dashboard: measurements selected by mnemonic
+			for (String mnemonic : mnemonics)
 			{
-				pidNumbers.add(currPv.getAsInt(EcuDataPv.FID_PID));
+				EcuDataItem item = EcuDataItems.byMnemonic.get(mnemonic);
+				if (item == null || item.pv == null) continue;
+				EcuDataPv currPv = item.pv;
+				pidNumbers.add(item.pid);
 				adapter.add(currPv);
+				currPv.removePvChangeListener(this);
 				currPv.addPvChangeListener(this, PvChangeEvent.PV_MODIFIED);
+			}
+		}
+		else if (positions != null && mAdapter != null)
+		{
+			for (int position : positions)
+			{
+				// get corresponding Process variable
+				EcuDataPv currPv = (EcuDataPv) mAdapter.getItem(position);
+				if (currPv != null)
+				{
+					pidNumbers.add(currPv.getAsInt(EcuDataPv.FID_PID));
+					adapter.add(currPv);
+					currPv.addPvChangeListener(this, PvChangeEvent.PV_MODIFIED);
+				}
 			}
 		}
 		grid.setAdapter(adapter);
@@ -218,6 +261,7 @@ public class DashBoardActivity extends AppCompatActivity
 
 		/* get PIDs to be shown */
 		positions = getIntent().getIntArrayExtra(POSITIONS);
+		mnemonics = getIntent().getStringArrayExtra(MNEMONICS);
 	}
 
 	/**
@@ -244,7 +288,11 @@ public class DashBoardActivity extends AppCompatActivity
 		// set scaling of dashboard items
 		updateDashboardScaling();
 		// limit selected PIDs to selection
+		ObdProt.resetFixedPid();
 		MainActivity.setFixedPids(pidNumbers);
+		// keep the limitation when the vehicle's PID list arrives later
+		mHandler.removeCallbacks(fixedPidRefresher);
+		mHandler.postDelayed(fixedPidRefresher, 3000);
 	}
 
 	@Override
@@ -260,6 +308,7 @@ public class DashBoardActivity extends AppCompatActivity
 	@Override
 	protected void onPause()
 	{
+		mHandler.removeCallbacks(fixedPidRefresher);
 		adapter.clear();
 		super.onPause();
 	}

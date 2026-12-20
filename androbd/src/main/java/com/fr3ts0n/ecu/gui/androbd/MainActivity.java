@@ -84,6 +84,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashSet;
@@ -413,8 +414,10 @@ public class MainActivity extends PluginManager
                         /* Show ELM status only in ONLINE mode */
                         if (getMode() != MODE.DEMO)
                         {
-                            setStatus(getResources().getStringArray(R.array.elmcomm_states)[state
-                                    .ordinal()]);
+                            lastElmStatusText = getResources().getStringArray(R.array.elmcomm_states)[state
+                                    .ordinal()];
+                            setStatus(lastElmStatusText);
+                            updateConnectButton();
                         }
                         // if last selection shall be restored ...
                         if (istRestoreWanted(PRESELECT.LAST_SERVICE))
@@ -424,13 +427,6 @@ public class MainActivity extends PluginManager
                                 setObdService(prefs.getInt(PRESELECT.LAST_SERVICE.toString(), 0),
                                         null);
                             }
-                        }
-                        else if (state == ElmProt.STAT.ECU_DETECTED
-                                && getMode() == MODE.ONLINE
-                                && CommService.elm.getService() == ObdProt.OBD_SVC_NONE)
-                        {
-                            // like professional apps: show live data as soon as the ECU answers
-                            setObdService(ObdProt.OBD_SVC_DATA, null);
                         }
                         break;
 
@@ -976,11 +972,7 @@ public class MainActivity extends PluginManager
             }
 
             if(id == R.id.disconnect) {
-                // stop communication service
-                if (mCommService != null) {
-                    mCommService.stop();
-                }
-                setMode(MODE.OFFLINE);
+                userDisconnect();
                 return true;
             }
 
@@ -1830,7 +1822,7 @@ public class MainActivity extends PluginManager
         {
             case OFFLINE:
                 // In offline mode, show connect button, hide disconnect
-                setMenuItemVisible(R.id.secure_connect_scan, true);
+                setMenuItemVisible(R.id.secure_connect_scan, false); // connect only via the big button
                 setMenuItemVisible(R.id.disconnect, false);
                 setMenuItemEnable(R.id.obd_services, false);
                 // Ensure other important menu items are visible
@@ -1858,13 +1850,30 @@ public class MainActivity extends PluginManager
      */
     private void updateConnectButton()
     {
+        boolean connected = (mode == MODE.DEMO) || (mode == MODE.ONLINE && adapterConnected);
+        boolean connecting = (mode == MODE.ONLINE && !adapterConnected);
+
+        // CONNECT button only while not connected; it comes back when the connection is lost
+        View offline = findViewById(R.id.panel_offline);
+        if (offline != null) offline.setVisibility(connected ? View.GONE : View.VISIBLE);
+        View online = findViewById(R.id.panel_online);
+        if (online != null) online.setVisibility(connected ? View.VISIBLE : View.GONE);
+
         View btn = findViewById(R.id.btn_connect);
         if (btn instanceof android.widget.Button)
         {
-            boolean connected = (mode == MODE.ONLINE || mode == MODE.DEMO);
-            ((android.widget.Button) btn).setText(connected
-                    ? R.string.jpp_disconnect
+            ((android.widget.Button) btn).setText(connecting
+                    ? R.string.jpp_connecting
                     : R.string.jpp_connect);
+        }
+        View status = findViewById(R.id.txt_conn_status);
+        if (status instanceof android.widget.TextView)
+        {
+            String name = (mode == MODE.DEMO)
+                    ? getString(R.string.jpp_adapter_demo)
+                    : (mConnectedDeviceName != null ? mConnectedDeviceName : getMediumLabel(CommService.medium));
+            ((android.widget.TextView) status).setText(
+                    getString(R.string.jpp_connected_status, name, lastElmStatusText));
         }
         View info = findViewById(R.id.txt_adapter);
         if (info instanceof android.widget.TextView)
@@ -1910,14 +1919,158 @@ public class MainActivity extends PluginManager
     {
         if (mode == MODE.ONLINE || mode == MODE.DEMO)
         {
-            if (mCommService != null)
-            {
-                mCommService.stop();
-            }
-            setMode(MODE.OFFLINE);
+            userDisconnect();
             return;
         }
         startConnection();
+    }
+
+    /**
+     * Disconnect requested by the user (no "connection lost" message)
+     */
+    private void userDisconnect()
+    {
+        adapterConnected = false;
+        if (mCommService != null)
+        {
+            mCommService.stop();
+        }
+        setMode(MODE.OFFLINE);
+        if (CommService.elm.getService() != ObdProt.OBD_SVC_NONE)
+        {
+            setObdService(ObdProt.OBD_SVC_NONE, null);
+        }
+        updateMenuVisibility();
+    }
+
+    /** start screen: live data list */
+    public void onHomeLiveData(View view)
+    {
+        setObdService(ObdProt.OBD_SVC_DATA, getString(R.string.jpp_live_data));
+    }
+
+    /** start screen: read fault codes */
+    public void onHomeReadCodes(View view)
+    {
+        setObdService(ObdProt.OBD_SVC_READ_CODES, getString(R.string.jpp_read_codes));
+    }
+
+    /** start screen: clear fault codes (with confirmation) */
+    public void onHomeClearCodes(View view)
+    {
+        // same as the menu: confirmation dialog, then show the (re-read) fault code list
+        clearObdFaultCodes();
+        setObdService(ObdProt.OBD_SVC_READ_CODES, getString(R.string.jpp_read_codes));
+    }
+
+    /** start screen: vehicle information (VIN, calibration) */
+    public void onHomeVehicleInfo(View view)
+    {
+        setObdService(ObdProt.OBD_SVC_VEH_INFO, getString(R.string.jpp_vehicle_info));
+    }
+
+    /** preference key for the user's dashboard gauges (comma separated mnemonics) */
+    static final String PREF_JPP_DASHBOARD = "jpp_dashboard_items";
+    /** default dashboard: speed, rpm, coolant temperature, short / long term fuel trim */
+    static final String DEFAULT_JPP_DASHBOARD =
+            "vehicle_speed,engine_speed,engine_coolant_temperature,fuel_trim_short_b1,fuel_trim_long_b1";
+
+    /** get the user's dashboard gauges in display order */
+    private ArrayList<String> getDashboardItems()
+    {
+        ArrayList<String> result = new ArrayList<>();
+        String value = prefs.getString(PREF_JPP_DASHBOARD, DEFAULT_JPP_DASHBOARD);
+        for (String mnemonic : value.split(","))
+        {
+            String m = mnemonic.trim();
+            if (!m.isEmpty() && EcuDataItems.byMnemonic.containsKey(m) && !result.contains(m))
+            {
+                result.add(m);
+            }
+        }
+        return result;
+    }
+
+    /** start screen: open the user's dashboard */
+    public void onHomeDashboard(View view)
+    {
+        ArrayList<String> items = getDashboardItems();
+        if (items.isEmpty())
+        {
+            Toast.makeText(this, R.string.jpp_dashboard_empty, Toast.LENGTH_LONG).show();
+            onHomeCustomizeDashboard(view);
+            return;
+        }
+        // dashboard needs live data to be requested from the vehicle
+        if (CommService.elm.getService() != ObdProt.OBD_SVC_DATA)
+        {
+            setObdService(ObdProt.OBD_SVC_DATA, getString(R.string.jpp_live_data));
+        }
+        Intent intent = new Intent(this, DashBoardActivity.class);
+        intent.putExtra(DashBoardActivity.MNEMONICS, items.toArray(new String[0]));
+        intent.putExtra(DashBoardActivity.RES_ID, R.layout.dashboard);
+        startActivity(intent);
+    }
+
+    /** start screen: choose the gauges of the dashboard */
+    public void onHomeCustomizeDashboard(View view)
+    {
+        // offer what the connected vehicle supports, otherwise all known measurements
+        final ArrayList<EcuDataItem> candidates = new ArrayList<>();
+        HashSet<String> supported = new HashSet<>();
+        for (Object pv : ObdProt.PidPvs.values())
+        {
+            if (pv instanceof EcuDataPv)
+            {
+                supported.add(String.valueOf(((EcuDataPv) pv).get(EcuDataPv.FID_MNEMONIC)));
+            }
+        }
+        for (EcuDataItem item : ObdProt.dataItems.getSvcDataItems(ObdProt.OBD_SVC_DATA))
+        {
+            String m = String.valueOf(item.pv.get(EcuDataPv.FID_MNEMONIC));
+            // gauges need numeric values (no state lists / bit maps)
+            Object cnv = (item.cnv != null) ? item.cnv[EcuDataItem.cnvSystem] : null;
+            if (cnv instanceof com.fr3ts0n.ecu.HashConversion
+                    || cnv instanceof com.fr3ts0n.ecu.BitmapConversion)
+            {
+                continue;
+            }
+            if (supported.isEmpty() || supported.contains(m))
+            {
+                candidates.add(item);
+            }
+        }
+        Collections.sort(candidates, (a, b) -> String.valueOf(a.label).compareTo(String.valueOf(b.label)));
+
+        final ArrayList<String> selection = getDashboardItems();
+        final String[] labels = new String[candidates.size()];
+        final boolean[] checked = new boolean[candidates.size()];
+        for (int i = 0; i < candidates.size(); i++)
+        {
+            EcuDataItem item = candidates.get(i);
+            labels[i] = item.label;
+            checked[i] = selection.contains(String.valueOf(item.pv.get(EcuDataPv.FID_MNEMONIC)));
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.jpp_customize_dashboard)
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) ->
+                {
+                    String m = String.valueOf(candidates.get(which).pv.get(EcuDataPv.FID_MNEMONIC));
+                    if (isChecked)
+                    {
+                        if (!selection.contains(m)) selection.add(m);
+                    } else
+                    {
+                        selection.remove(m);
+                    }
+                })
+                .setPositiveButton(android.R.string.ok, (dialog, which) ->
+                        prefs.edit().putString(PREF_JPP_DASHBOARD, android.text.TextUtils.join(",", selection)).apply())
+                .setNeutralButton(R.string.jpp_dashboard_default, (dialog, which) ->
+                        prefs.edit().putString(PREF_JPP_DASHBOARD, DEFAULT_JPP_DASHBOARD).apply())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     /**
@@ -2128,6 +2281,7 @@ public class MainActivity extends PluginManager
             switch (mode)
             {
                 case OFFLINE:
+                    adapterConnected = false;
                     // Mode handled by updateMenuVisibility()
                     break;
 
@@ -2382,7 +2536,7 @@ public class MainActivity extends PluginManager
      */
     private void stopDemoService()
     {
-        if (getMode() == MODE.DEMO)
+        if (getMode() == MODE.DEMO || ElmProt.runDemo)
         {
             ElmProt.runDemo = false;
             Toast.makeText(this, getString(R.string.demo_stopped), Toast.LENGTH_SHORT).show();
@@ -2397,6 +2551,8 @@ public class MainActivity extends PluginManager
         if (getMode() != MODE.DEMO)
         {
             mode = MODE.DEMO;
+            // demo counts as connected for the start screen
+            adapterConnected = true;
             setStatus(getString(R.string.demo));
             Toast.makeText(this, getString(R.string.demo_started), Toast.LENGTH_SHORT).show();
 
@@ -2746,6 +2902,9 @@ public class MainActivity extends PluginManager
         setMenuItemEnable(R.id.obd_services, true);
         // display connection status
         setStatus(getString(R.string.title_connected_to, mConnectedDeviceName));
+        // adapter is connected -> start screen shows the main functions instead of CONNECT
+        adapterConnected = true;
+        updateMenuVisibility();
         // send RESET to Elm adapter
         CommService.elm.reset();
     }
@@ -2755,9 +2914,26 @@ public class MainActivity extends PluginManager
      */
     private void onDisconnect()
     {
+        boolean wasConnected = adapterConnected;
+        adapterConnected = false;
         // handle further initialisations
         setMode(MODE.OFFLINE);
+        if (wasConnected)
+        {
+            // connection lost: back to the start screen, CONNECT button shows up again
+            Toast.makeText(this, R.string.jpp_connection_lost, Toast.LENGTH_LONG).show();
+            if (CommService.elm.getService() != ObdProt.OBD_SVC_NONE)
+            {
+                setObdService(ObdProt.OBD_SVC_NONE, null);
+            }
+        }
+        updateMenuVisibility();
     }
+
+    /** the OBD adapter is really connected (not only connecting) */
+    private boolean adapterConnected = false;
+    /** last ELM status text for the start screen */
+    private String lastElmStatusText = "";
 
     /**
      * Property change listener to ELM-Protocol
