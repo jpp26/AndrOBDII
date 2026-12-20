@@ -75,7 +75,7 @@ public class MapsActivity extends AppCompatActivity implements JppLocation.Callb
 	{
 		super.onCreate(savedInstanceState);
 		setTitle(R.string.jpp_maps);
-		Configuration cfg = Configuration.getInstance();
+		org.osmdroid.config.IConfigurationProvider cfg = Configuration.getInstance();
 		cfg.setUserAgentValue(getPackageName());
 		cfg.setOsmdroidBasePath(new File(getCacheDir(), "osmdroid"));
 		cfg.setOsmdroidTileCache(new File(getCacheDir(), "osmdroid/tiles"));
