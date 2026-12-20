@@ -25,11 +25,14 @@ import android.os.Handler;
 import android.os.Message;
 import android.os.PowerManager;
 import android.util.DisplayMetrics;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.GridView;
 import android.widget.ListAdapter;
+import android.widget.TextView;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
@@ -42,6 +45,7 @@ import com.fr3ts0n.pvs.PvChangeEvent;
 import com.fr3ts0n.pvs.PvChangeListener;
 import com.github.anastr.speedviewlib.Gauge;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Objects;
 
@@ -95,6 +99,15 @@ public class DashBoardActivity extends AppCompatActivity
 	private PowerManager.WakeLock wakeLock;
 	private transient ObdGaugeAdapter adapter;
 	private transient GridView grid;
+
+	/** gauges per page */
+	private static final int PAGE_SIZE = 6;
+	/** all gauges of the dashboard */
+	private final ArrayList<EcuDataPv> allPvs = new ArrayList<>();
+	private int page = 0;
+	private int pageCount = 1;
+	/** detects the swipe between pages */
+	private GestureDetector flingDetector;
 
 	/** Map to uniquely collect PID numbers */
 	private final HashSet<Integer> pidNumbers = new HashSet<>();
@@ -168,30 +181,12 @@ public class DashBoardActivity extends AppCompatActivity
 	 */
 	void updateDashboardScaling()
 	{
-		// calculate minimum gauge size (1.6 inch) based on screen density
 		getWindowManager().getDefaultDisplay().getMetrics(metrics);
-		MIN_GAUGE_SIZE = Math.min( metrics.densityDpi * 15 / 10,
-								   Math.min(metrics.widthPixels, metrics.heightPixels));
+		boolean landscape = metrics.widthPixels > metrics.heightPixels;
+		// 2 x 3 gauges per page (3 x 2 in landscape)
+		grid.setNumColumns(landscape ? 3 : 2);
 
-		int count = (mnemonics != null) ? mnemonics.length
-				: (positions != null ? positions.length : 0);
-		count = Math.max(1, Math.min(count, rowCols.length - 1));
-
-		int height = metrics.heightPixels;
-		int width = metrics.widthPixels;
-		int numColumns = Math.max(1, Math.min(count, width / MIN_GAUGE_SIZE));
-		int numRows = Math.max(1, Math.min(count, height / MIN_GAUGE_SIZE));
-
-		// distribute gauges on screen
-		if(count < numColumns*numRows)
-		{
-			// read for corresponding number of gauges & orientation
-			numColumns = rowCols[count][(width>height)?0:1];
-		}
-		/* get grid object */
-		grid.setNumColumns(numColumns);
-
-		adapter.clear();
+		allPvs.clear();
 		pidNumbers.clear();
 		if (mnemonics != null)
 		{
@@ -200,11 +195,8 @@ public class DashBoardActivity extends AppCompatActivity
 			{
 				EcuDataItem item = EcuDataItems.byMnemonic.get(mnemonic);
 				if (item == null || item.pv == null) continue;
-				EcuDataPv currPv = item.pv;
 				pidNumbers.add(item.pid);
-				adapter.add(currPv);
-				currPv.removePvChangeListener(this);
-				currPv.addPvChangeListener(this, PvChangeEvent.PV_MODIFIED);
+				allPvs.add(item.pv);
 			}
 		}
 		else if (positions != null && mAdapter != null)
@@ -216,12 +208,80 @@ public class DashBoardActivity extends AppCompatActivity
 				if (currPv != null)
 				{
 					pidNumbers.add(currPv.getAsInt(EcuDataPv.FID_PID));
-					adapter.add(currPv);
-					currPv.addPvChangeListener(this, PvChangeEvent.PV_MODIFIED);
+					allPvs.add(currPv);
 				}
 			}
 		}
+		pageCount = Math.max(1, (allPvs.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+		if (page >= pageCount) page = pageCount - 1;
+		showPage();
+	}
+
+	/** show the gauges of the current page */
+	private void showPage()
+	{
+		for (EcuDataPv pv : allPvs)
+		{
+			pv.removePvChangeListener(this);
+		}
+		adapter.clear();
+		int from = page * PAGE_SIZE;
+		int to = Math.min(allPvs.size(), from + PAGE_SIZE);
+		for (int i = from; i < to; i++)
+		{
+			EcuDataPv pv = allPvs.get(i);
+			adapter.add(pv);
+			pv.addPvChangeListener(this, PvChangeEvent.PV_MODIFIED);
+		}
 		grid.setAdapter(adapter);
+		updateDots();
+	}
+
+	/** page indicator below the gauges */
+	private void updateDots()
+	{
+		TextView dots = findViewById(R.id.page_dots);
+		if (dots == null) return;
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < pageCount; i++)
+		{
+			if (i > 0) sb.append("  ");
+			sb.append(i == page ? "\u25CF" : "\u25CB");
+		}
+		dots.setText(sb);
+		dots.setVisibility(pageCount > 1 ? View.VISIBLE : View.GONE);
+	}
+
+	/** go to the next (+1) or previous (-1) page */
+	private void changePage(int delta)
+	{
+		int newPage = Math.max(0, Math.min(pageCount - 1, page + delta));
+		if (newPage != page)
+		{
+			page = newPage;
+			showPage();
+		}
+	}
+
+	/** swipe left / right changes the page */
+	@Override
+	public boolean dispatchTouchEvent(MotionEvent ev)
+	{
+		if (flingDetector != null) flingDetector.onTouchEvent(ev);
+		return super.dispatchTouchEvent(ev);
+	}
+
+	/** edit button: choose the gauges of the dashboard without leaving the screen */
+	public void onEditClicked(View view)
+	{
+		DashboardEditor.show(this, () ->
+		{
+			mnemonics = DashboardEditor.getItems().toArray(new String[0]);
+			page = 0;
+			updateDashboardScaling();
+			ObdProt.resetFixedPid();
+			MainActivity.setFixedPids(pidNumbers);
+		});
 	}
 
 	@Override
@@ -254,6 +314,22 @@ public class DashBoardActivity extends AppCompatActivity
 		setContentView(resId);
 		grid = findViewById(android.R.id.list);
 		grid.setOnItemLongClickListener(this);
+		flingDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener()
+		{
+			@Override
+			public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy)
+			{
+				if (e1 == null) return false;
+				float dx = e2.getX() - e1.getX();
+				float dy = e2.getY() - e1.getY();
+				if (Math.abs(dx) > 150 && Math.abs(dx) > 2 * Math.abs(dy))
+				{
+					changePage(dx < 0 ? 1 : -1);
+					return true;
+				}
+				return false;
+			}
+		});
 
 		// create data adapter
 		adapter = new ObdGaugeAdapter( this,

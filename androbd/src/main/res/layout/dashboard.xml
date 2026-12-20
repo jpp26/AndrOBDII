@@ -9,7 +9,41 @@
         android:id="@android:id/list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_above="@+id/page_dots"
         android:choiceMode="none"
+        android:paddingTop="40dp"
+        android:clipToPadding="false"
         />
+
+    <!-- edit the gauges without leaving the dashboard -->
+    <TextView
+        android:id="@+id/btn_edit"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_margin="8dp"
+        android:background="#40FFFFFF"
+        android:clickable="true"
+        android:focusable="true"
+        android:onClick="onEditClicked"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
+        android:text="@string/jpp_edit"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <!-- page indicator -->
+    <TextView
+        android:id="@+id/page_dots"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:gravity="center"
+        android:padding="10dp"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:visibility="gone" />
 
 </RelativeLayout>

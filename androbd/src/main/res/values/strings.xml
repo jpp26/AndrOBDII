@@ -394,6 +394,7 @@ period of time while the ECU recalibrates itself.
     <string name="jpp_status_connected">Connected\n%1$s · %2$s</string>
     <string name="jpp_status_not_connected">Not connected</string>
     <string name="jpp_status_connecting">Connecting…</string>
+    <string name="jpp_edit">Edit</string>
     <string name="jpp_maps">Maps</string>
     <string name="jpp_logs">Logs</string>
     <string name="jpp_maps_soon">Maps: coming soon</string>

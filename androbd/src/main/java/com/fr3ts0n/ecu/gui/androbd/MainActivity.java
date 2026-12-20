@@ -2246,62 +2246,7 @@ public class MainActivity extends PluginManager
     /** start screen: choose the gauges of the dashboard */
     public void onHomeCustomizeDashboard(View view)
     {
-        // offer what the connected vehicle supports, otherwise all known measurements
-        final ArrayList<EcuDataItem> candidates = new ArrayList<>();
-        HashSet<String> supported = new HashSet<>();
-        for (Object pv : ObdProt.PidPvs.values())
-        {
-            if (pv instanceof EcuDataPv)
-            {
-                supported.add(String.valueOf(((EcuDataPv) pv).get(EcuDataPv.FID_MNEMONIC)));
-            }
-        }
-        for (EcuDataItem item : ObdProt.dataItems.getSvcDataItems(ObdProt.OBD_SVC_DATA))
-        {
-            String m = String.valueOf(item.pv.get(EcuDataPv.FID_MNEMONIC));
-            // gauges need numeric values (no state lists / bit maps)
-            Object cnv = (item.cnv != null) ? item.cnv[EcuDataItem.cnvSystem] : null;
-            if (cnv instanceof com.fr3ts0n.ecu.HashConversion
-                    || cnv instanceof com.fr3ts0n.ecu.BitmapConversion)
-            {
-                continue;
-            }
-            if (supported.isEmpty() || supported.contains(m))
-            {
-                candidates.add(item);
-            }
-        }
-        Collections.sort(candidates, (a, b) -> String.valueOf(a.label).compareTo(String.valueOf(b.label)));
-
-        final ArrayList<String> selection = getDashboardItems();
-        final String[] labels = new String[candidates.size()];
-        final boolean[] checked = new boolean[candidates.size()];
-        for (int i = 0; i < candidates.size(); i++)
-        {
-            EcuDataItem item = candidates.get(i);
-            labels[i] = item.label;
-            checked[i] = selection.contains(String.valueOf(item.pv.get(EcuDataPv.FID_MNEMONIC)));
-        }
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.jpp_customize_dashboard)
-                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) ->
-                {
-                    String m = String.valueOf(candidates.get(which).pv.get(EcuDataPv.FID_MNEMONIC));
-                    if (isChecked)
-                    {
-                        if (!selection.contains(m)) selection.add(m);
-                    } else
-                    {
-                        selection.remove(m);
-                    }
-                })
-                .setPositiveButton(android.R.string.ok, (dialog, which) ->
-                        prefs.edit().putString(PREF_JPP_DASHBOARD, android.text.TextUtils.join(",", selection)).apply())
-                .setNeutralButton(R.string.jpp_dashboard_default, (dialog, which) ->
-                        prefs.edit().putString(PREF_JPP_DASHBOARD, DEFAULT_JPP_DASHBOARD).apply())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        DashboardEditor.show(this, null);
     }
 
     /**
