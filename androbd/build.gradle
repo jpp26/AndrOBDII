@@ -35,8 +35,25 @@ android {
         baseline = file("lint-baseline.xml")
     }
 
+    signingConfigs {
+        release {
+            // provided by the release workflow (GitHub secrets)
+            def ksFile = System.getenv('JPPCAR_KEYSTORE_FILE')
+            if (ksFile != null && file(ksFile).exists()) {
+                storeFile file(ksFile)
+                storeType 'pkcs12'
+                storePassword System.getenv('JPPCAR_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('JPPCAR_KEY_ALIAS')
+                keyPassword System.getenv('JPPCAR_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (System.getenv('JPPCAR_KEYSTORE_FILE') != null) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

@@ -425,6 +425,13 @@ public class MainActivity extends PluginManager
                                         null);
                             }
                         }
+                        else if (state == ElmProt.STAT.ECU_DETECTED
+                                && getMode() == MODE.ONLINE
+                                && CommService.elm.getService() == ObdProt.OBD_SVC_NONE)
+                        {
+                            // like professional apps: show live data as soon as the ECU answers
+                            setObdService(ObdProt.OBD_SVC_DATA, null);
+                        }
                         break;
 
                     // handle change in number of fault codes
@@ -621,6 +628,9 @@ public class MainActivity extends PluginManager
             CommService.medium = CommService.MEDIUM.USB;
         }
 
+        // always know the bluetooth adapter, so CONNECT works for any medium change
+        mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+
         // Request POST_NOTIFICATIONS permission on API 33+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -740,7 +750,15 @@ public class MainActivity extends PluginManager
                 }
             }
             if (allGranted) {
-                initSelectedMode();
+                if (pendingConnect) {
+                    // continue the connect the user requested with the CONNECT button
+                    startConnection();
+                } else {
+                    initSelectedMode();
+                }
+            } else {
+                pendingConnect = false;
+                Toast.makeText(this, R.string.jpp_bt_permission_needed, Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -851,6 +869,8 @@ public class MainActivity extends PluginManager
     {
         super.setContentView(view);
         getListView().setOnTouchListener(toolbarAutoHider);
+        // refresh start screen connect button (if this view has one)
+        if (prefs != null) updateConnectButton();
     }
 
     /**
@@ -1224,7 +1244,8 @@ public class MainActivity extends PluginManager
         {
             CommService.medium =
                     CommService.MEDIUM.values()[
-                            getPrefsInt(SettingsActivity.KEY_COMM_MEDIUM, 0)];
+                            getPrefsInt(SettingsActivity.KEY_COMM_MEDIUM,
+                                    CommService.MEDIUM.BLUETOOTH.ordinal())];
         }
 
         // enable/disable ELM adaptive timing
@@ -1799,7 +1820,11 @@ public class MainActivity extends PluginManager
      */
     private void updateMenuVisibility()
     {
-        if (menu == null) return;
+        if (menu == null)
+        {
+            updateConnectButton();
+            return;
+        }
         
         switch (mode)
         {
@@ -1820,11 +1845,172 @@ public class MainActivity extends PluginManager
                 setMenuItemVisible(R.id.disconnect, true);
                 setMenuItemEnable(R.id.obd_services, true);
                 break;
-                
+
             default:
                 // Default visibility for other modes
                 break;
         }
+        updateConnectButton();
+    }
+
+    /**
+     * Update the big connect button and the adapter info on the start screen
+     */
+    private void updateConnectButton()
+    {
+        View btn = findViewById(R.id.btn_connect);
+        if (btn instanceof android.widget.Button)
+        {
+            boolean connected = (mode == MODE.ONLINE || mode == MODE.DEMO);
+            ((android.widget.Button) btn).setText(connected
+                    ? R.string.jpp_disconnect
+                    : R.string.jpp_connect);
+        }
+        View info = findViewById(R.id.txt_adapter);
+        if (info instanceof android.widget.TextView)
+        {
+            String device = "";
+            if (CommService.medium == CommService.MEDIUM.BLUETOOTH
+                    || CommService.medium == CommService.MEDIUM.BLE)
+            {
+                String address = prefs.getString(PRESELECT.LAST_DEV_ADDRESS.toString(), null);
+                if (address != null && !address.isEmpty())
+                {
+                    device = getString(R.string.jpp_adapter_device, address);
+                }
+            }
+            ((android.widget.TextView) info).setText(
+                    getString(R.string.jpp_adapter_info, getMediumLabel(CommService.medium), device));
+        }
+    }
+
+    /**
+     * Get human readable label for a communication medium
+     */
+    private String getMediumLabel(CommService.MEDIUM medium)
+    {
+        switch (medium)
+        {
+            case DEMO: return getString(R.string.jpp_adapter_demo);
+            case BLE: return getString(R.string.jpp_adapter_ble);
+            case USB: return getString(R.string.jpp_adapter_usb);
+            case NETWORK: return getString(R.string.jpp_adapter_wifi);
+            case BLUETOOTH:
+            default: return getString(R.string.jpp_adapter_bt);
+        }
+    }
+
+    /** a connect was requested, but permissions / BT enabling are pending */
+    private boolean pendingConnect = false;
+
+    /**
+     * Handler for the big CONNECT / DISCONNECT button on the start screen
+     */
+    public void onConnectButtonClicked(View view)
+    {
+        if (mode == MODE.ONLINE || mode == MODE.DEMO)
+        {
+            if (mCommService != null)
+            {
+                mCommService.stop();
+            }
+            setMode(MODE.OFFLINE);
+            return;
+        }
+        startConnection();
+    }
+
+    /**
+     * Start a connection to the configured adapter.
+     * Like professional OBD apps: check permissions, switch on bluetooth,
+     * re-use the last adapter or let the user pick one.
+     */
+    @SuppressLint("MissingPermission")
+    private void startConnection()
+    {
+        if (CommService.medium == CommService.MEDIUM.BLUETOOTH
+                || CommService.medium == CommService.MEDIUM.BLE)
+        {
+            if (mBluetoothAdapter == null)
+            {
+                mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+            }
+            if (mBluetoothAdapter == null)
+            {
+                Toast.makeText(this, R.string.jpp_bt_not_available, Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            ArrayList<String> missing = new ArrayList<>();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+            {
+                if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED)
+                    missing.add(Manifest.permission.BLUETOOTH_SCAN);
+                if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
+                    missing.add(Manifest.permission.BLUETOOTH_CONNECT);
+            } else
+            {
+                if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                    missing.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            }
+            if (!missing.isEmpty())
+            {
+                pendingConnect = true;
+                ActivityCompat.requestPermissions(this, missing.toArray(new String[0]), REQUEST_BT_PERMISSIONS);
+                return;
+            }
+
+            if (!mBluetoothAdapter.isEnabled())
+            {
+                pendingConnect = true;
+                startActivityForResult(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), REQUEST_ENABLE_BT);
+                return;
+            }
+        }
+        pendingConnect = false;
+        setMode(MODE.ONLINE);
+    }
+
+    /**
+     * Handler for the adapter selection text on the start screen
+     */
+    public void onAdapterTypeClicked(View view)
+    {
+        final CommService.MEDIUM[] media = {
+                CommService.MEDIUM.BLUETOOTH,
+                CommService.MEDIUM.BLE,
+                CommService.MEDIUM.NETWORK,
+                CommService.MEDIUM.USB,
+                CommService.MEDIUM.DEMO
+        };
+        final String[] labels = new String[media.length + 1];
+        int checked = 0;
+        for (int i = 0; i < media.length; i++)
+        {
+            labels[i] = getMediumLabel(media[i]);
+            if (media[i] == CommService.medium) checked = i;
+        }
+        labels[media.length] = getString(R.string.jpp_search_other);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.jpp_select_adapter)
+                .setSingleChoiceItems(labels, checked, (dialog, which) ->
+                {
+                    dialog.dismiss();
+                    // forget remembered device in any case, a new one will be selected
+                    SharedPreferences.Editor ed = prefs.edit();
+                    ed.remove(PRESELECT.LAST_DEV_ADDRESS.toString());
+                    if (which < media.length)
+                    {
+                        ed.putString(SettingsActivity.KEY_COMM_MEDIUM,
+                                String.valueOf(media[which].ordinal()));
+                        CommService.medium = media[which];
+                    }
+                    ed.apply();
+                    updateConnectButton();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     /**
@@ -1961,8 +2147,7 @@ public class MainActivity extends PluginManager
                             {
                                 // if pre-settings shall be used ...
                                 String address = prefs.getString(PRESELECT.LAST_DEV_ADDRESS.toString(), null);
-                                if (istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS)
-                                        && address != null)
+                                if (address != null && !address.isEmpty())
                                 {
                                     // ... connect with previously connected device
                                     connectBtDevice(address, prefs.getBoolean("bt_secure_connection", false));
@@ -1987,8 +2172,7 @@ public class MainActivity extends PluginManager
                             {
                                 // if pre-settings shall be used ...
                                 String address = prefs.getString(PRESELECT.LAST_DEV_ADDRESS.toString(), null);
-                                if (istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS)
-                                        && address != null)
+                                if (address != null && !address.isEmpty())
                                 {
                                     // ... connect with previously connected device
                                     connectBleDevice(address, prefs.getBoolean("bt_secure_connection", false));
@@ -2216,9 +2400,10 @@ public class MainActivity extends PluginManager
             setStatus(getString(R.string.demo));
             Toast.makeText(this, getString(R.string.demo_started), Toast.LENGTH_SHORT).show();
 
-            boolean allowConnect = mBluetoothAdapter != null && mBluetoothAdapter.isEnabled();
-            setMenuItemVisible(R.id.secure_connect_scan, allowConnect);
-            setMenuItemVisible(R.id.disconnect, !allowConnect);
+            // demo is running: offer to stop it (disconnect), not to connect
+            setMenuItemVisible(R.id.secure_connect_scan, false);
+            setMenuItemVisible(R.id.disconnect, true);
+            updateConnectButton();
 
             setMenuItemEnable(R.id.obd_services, true);
             /* The Thread object for processing the demo mode loop */

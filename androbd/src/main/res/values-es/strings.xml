@@ -183,4 +183,18 @@
 \n
 \nPor favor, confirme que realizará la prueba, bajo su responsablidad, en un lugar de prueba seguro!</string>
     <string name="update_period_s">Periodo de actualización [s]</string>
+    <!-- JPP CAR conexion -->
+    <string name="jpp_connect">CONECTAR</string>
+    <string name="jpp_disconnect">DESCONECTAR</string>
+    <string name="jpp_adapter_info">Adaptador: %1$s%2$s - toca para cambiar</string>
+    <string name="jpp_adapter_device">" (%s)"</string>
+    <string name="jpp_select_adapter">Seleccionar adaptador OBD-II</string>
+    <string name="jpp_adapter_bt">Bluetooth (ELM327 clásico)</string>
+    <string name="jpp_adapter_ble">Bluetooth LE (Vgate iCar, OBDLink CX, ...)</string>
+    <string name="jpp_adapter_wifi">WiFi (ELM327 WiFi)</string>
+    <string name="jpp_adapter_usb">Cable USB</string>
+    <string name="jpp_adapter_demo">Demo (datos simulados)</string>
+    <string name="jpp_search_other">Buscar otro dispositivo</string>
+    <string name="jpp_bt_not_available">Bluetooth no está disponible en este equipo</string>
+    <string name="jpp_bt_permission_needed">Se necesita el permiso de Bluetooth para conectar con el adaptador OBD-II</string>
 </resources>
