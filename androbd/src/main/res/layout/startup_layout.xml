@@ -120,6 +120,11 @@
                     <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_chart" />
                     <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_logs" />
                 </LinearLayout>
+
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeTrips">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_history" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_trips" />
+                </LinearLayout>
             </GridLayout>
 
             <TextView

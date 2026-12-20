@@ -588,6 +588,7 @@ public class ElmProt
 	public void sendTelegram(char[] buffer)
 	{
 		log.fine(this.toString() + " TX:'" + String.valueOf(buffer) + "'");
+		ElmMessageLog.add(true, String.valueOf(buffer));
 		lastCommand = buffer;
 		super.sendTelegram(buffer);
 	}
@@ -765,6 +766,7 @@ public class ElmProt
 			bufferStr = extractIsoContent(buffer);
 
 		log.fine(this.toString() + " RX:'" + bufferStr + "'");
+		ElmMessageLog.add(false, bufferStr);
 
 		// empty result
 		if (buffer.length == 0)

@@ -16,12 +16,12 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x02	0	2	0	16	0xFFFF	OBD_CODELIST	%.0f			15000	location_fault_code	DTC location	DFC which caused freeze frame			
 0x01,0x02	0x03	0	1	0	8	0xFF	FUEL_SYS_STATUS	%.0f			5000	status_fuel_system_1	Fuel System 1 Status	fuel_system1_status_formula -fuel_system2_status_formula			
 0x01,0x02	0x03	1	1	0	8	0xFF	FUEL_SYS_STATUS	%.0f			5000	status_fuel_system_2	Fuel System 2 Status	fuel_system1_status_formula -fuel_system2_status_formula			
-0x01,0x02	0x04	0	1	0	8	0xFF	PERCENT	%.1f				engine_load_calculated	Calculated Load Value				
+0x01,0x02	0x04	0	1	0	8	0xFF	PERCENT	%.1f	0	100		engine_load_calculated	Calculated Load Value				
 0x01,0x02	0x05	0	1	0	8	0xFF	TEMPERATURE	%.1f	-40	120	10000	engine_coolant_temperature	Coolant Temperature				
-0x01,0x02	0x06	0	1	0	8	0xFF	PERCENT7_REL	%.1f				fuel_trim_short_b1	Short Term Fuel Trim (Bank 1)	short_term_fuel_trim			
-0x01,0x02	0x07	0	1	0	8	0xFF	PERCENT7_REL	%.1f				fuel_trim_long_b1	Long Term Fuel Trim (Bank 1)	long_term_fuel_trim			
-0x01,0x02	0x08	0	1	0	8	0xFF	PERCENT7_REL	%.1f				fuel_trim_short_b2	Short Term Fuel Trim (Bank 2)	short_term_fuel_trim			
-0x01,0x02	0x09	0	1	0	8	0xFF	PERCENT7_REL	%.1f				fuel_trim_long_b2	Long Term Fuel Trim (Bank 2)	long_term_fuel_trim			
+0x01,0x02	0x06	0	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		fuel_trim_short_b1	Short Term Fuel Trim (Bank 1)	short_term_fuel_trim			
+0x01,0x02	0x07	0	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		fuel_trim_long_b1	Long Term Fuel Trim (Bank 1)	long_term_fuel_trim			
+0x01,0x02	0x08	0	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		fuel_trim_short_b2	Short Term Fuel Trim (Bank 2)	short_term_fuel_trim			
+0x01,0x02	0x09	0	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		fuel_trim_long_b2	Long Term Fuel Trim (Bank 2)	long_term_fuel_trim			
 0x01,0x02	0x0A	0	1	0	8	0xFF	PRESS	%.1f				fuel_pressure	Fuel Pressure (gauge)				
 0x01,0x02	0x0B	0	1	0	8	0xFF	PRESS_AIR	%.1f				intake_manifold_pressure	Intake Manifold Pressure				
 0x01,0x02	0x0C	0	2	0	16	0xFFFF	RPM	%.0f	0	8000		engine_speed	Engine RPM				
@@ -29,7 +29,7 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x0E	0	1	0	8	0xFF	ANGLE	%.1f				ignition_timing_advance_cyl1	Timing Advance (Cyl. #1)				
 0x01,0x02	0x0F	0	1	0	8	0xFF	TEMPERATURE	%.1f			10000	intake_air_temperature	Intake Air Temperature				
 0x01,0x02	0x10	0	2	0	16	0xFFFF	AIRFLOW	%.2f				mass_airflow	Air Flow Rate (MAF sensor)				
-0x01,0x02	0x11	0	1	0	8	0xFF	PERCENT	%.1f				throttle_position_abs	Absolute Throttle Position				
+0x01,0x02	0x11	0	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position_abs	Absolute Throttle Position				
 0x01,0x02	0x12	0	1	0	8	0xFF	SEC_AIR_STATUS	%.0f			1000	status_secondary_air_system	Secondary air status	secondary_air_status_formula			
 0x01,0x02	0x13	0	1	0	8	0xFF	O2_PRESENT13	%.0f			1000000	number_oxygen_sensors	Oxygen sensors present	secondary_air_status_formula			
 0x01,0x02	0x14	0	1	0	8	0xFF	O2_VOLTAGE	%.0f				o2_sensor_voltage_b1s1	O2 Sensor B1S1	Bank 1	o2_sensor_formula		
@@ -71,10 +71,10 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x2A	2	2	0	16	0xFFFF	O2_VOLT_WIDE	%.3f				o2_wr_voltage_b2s3	O2 Sensor B2S3	Bank 2 (WR)	o2_sensor_wrv_formula		
 0x01,0x02	0x2B	0	2	0	16	0xFFFF	LAMBDA	%.3f	0.5	1.5		o2_wr_lambda_b2s4	O2 Sensor B2S4 lambda	Bank 2 (WR)	o2_sensor_wrv_formula		
 0x01,0x02	0x2B	2	2	0	16	0xFFFF	O2_VOLT_WIDE	%.3f				o2_wr_voltage_b2s4	O2 Sensor B2S4	Bank 2 (WR)	o2_sensor_wrv_formula		
-0x01,0x02	0x2C	0	1	0	8	0xFF	PERCENT	%.1f				egr_ratio_commanded	Commanded EGR				
-0x01,0x02	0x2D	0	1	0	8	0xFF	PERCENT_REL	%.2f				egr_error	EGR Error				
-0x01,0x02	0x2E	0	1	0	8	0xFF	PERCENT	%.1f				evaporative_purge_ratio	Commanded Evaporative Purge				
-0x01,0x02	0x2F	0	1	0	8	0xFF	PERCENT	%.1f				fuel_level	Fuel Level Input				
+0x01,0x02	0x2C	0	1	0	8	0xFF	PERCENT	%.1f	0	100		egr_ratio_commanded	Commanded EGR				
+0x01,0x02	0x2D	0	1	0	8	0xFF	PERCENT_REL	%.2f	-100	100		egr_error	EGR Error				
+0x01,0x02	0x2E	0	1	0	8	0xFF	PERCENT	%.1f	0	100		evaporative_purge_ratio	Commanded Evaporative Purge				
+0x01,0x02	0x2F	0	1	0	8	0xFF	PERCENT	%.1f	0	100		fuel_level	Fuel Level Input				
 0x01,0x02	0x30	0	1	0	8	0xFF	ONETOONE	%.0f			1000000	counts_warmups_since_ecu_reset	Warm-ups since ECU reset				
 0x01,0x02	0x31	0	2	0	16	0xFFFF	DISTANCE	%.0f			10000	distance_since_ecu_reset	Distance since ECU reset				
 0x01,0x02	0x32	0	2	0	16	0xFFFF	PRESS_VAPOR	%.2f				pressure_vapor_evaporative_purge	Evap System Vapor Pressure				
@@ -112,16 +112,16 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x41	2	2	6	9	0x101	TEST_STATUS_8	%.0f			10000	status_oxygen_sensor_heater_test_41	Oxygen Sensor Heater test status				
 0x01,0x02	0x41	2	2	7	9	0x101	TEST_STATUS_8	%.0f			10000	status_egr_system_test_41	EGR System test status				
 0x01,0x02	0x42	0	2	0	16	0xFFFF	VOLTAGE	%.3f			1000	ecu_voltage	ECU voltage				
-0x01,0x02	0x43	0	2	0	16	0xFFFF	PERCENT	%.1f				engine_load	Absolute Engine Load				
+0x01,0x02	0x43	0	2	0	16	0xFFFF	PERCENT	%.1f	0	100		engine_load	Absolute Engine Load				
 0x01,0x02	0x44	0	2	0	16	0xFFFF	RATIO	%.3f				equiv_ratio_commanded	Commanded Equivalence Ratio				
-0x01,0x02	0x45	0	1	0	8	0xFF	PERCENT	%.1f				throttle_position_rel	Relative Throttle Position				
+0x01,0x02	0x45	0	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position_rel	Relative Throttle Position				
 0x01,0x02	0x46	0	1	0	8	0xFF	TEMPERATURE	%.1f			10000	ambient_air_temperature	Ambient Air Temperature	same scaling as $0F			
-0x01,0x02	0x47	0	1	0	8	0xFF	PERCENT	%.1f				throttle_position_abs_b	Absolute Throttle Position B				
-0x01,0x02	0x48	0	1	0	8	0xFF	PERCENT	%.1f				throttle_position_c	Absolute Throttle Position C				
-0x01,0x02	0x49	0	1	0	8	0xFF	PERCENT	%.1f				throttle_position_d	Accelerator Pedal Position D				
-0x01,0x02	0x4A	0	1	0	8	0xFF	PERCENT	%.1f				throttle_position_e	Accelerator Pedal Position E				
-0x01,0x02	0x4B	0	1	0	8	0xFF	PERCENT	%.1f				throttle_position_f	Accelerator Pedal Position F				
-0x01,0x02	0x4C	0	1	0	8	0xFF	PERCENT	%.1f				commanded_throttle_position	Comm. Throttle Actuator Cntrl	commanded TAC			
+0x01,0x02	0x47	0	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position_abs_b	Absolute Throttle Position B				
+0x01,0x02	0x48	0	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position_c	Absolute Throttle Position C				
+0x01,0x02	0x49	0	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position_d	Accelerator Pedal Position D				
+0x01,0x02	0x4A	0	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position_e	Accelerator Pedal Position E				
+0x01,0x02	0x4B	0	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position_f	Accelerator Pedal Position F				
+0x01,0x02	0x4C	0	1	0	8	0xFF	PERCENT	%.1f	0	100		commanded_throttle_position	Comm. Throttle Actuator Cntrl	commanded TAC			
 0x01,0x02	0x4D	0	2	0	16	0xFFFF	HOURS	%.2f			10000	time_since_mil_on	Engine running while MIL on	minutes run by the engine while MIL activated			
 0x01,0x02	0x4E	0	2	0	16	0xFFFF	HOURS	%.2f			10000	time_since_ecu_reset	Time since DTCs cleared				
 0x01,0x02	0x4F	0	1	0	8	0xFF	ONETOONE	%.0f			10000	equiv_ratio_max	Maximum equivalence ratio				
@@ -130,33 +130,33 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x4F	3	1	0	8	0xFF	ONETOONE	%.0f			10000	fuel_pressure_max	Maximum intake manifold absolute pressure				
 0x01,0x02	0x50	0	1	0	8	0xFF	AIRFLOW	%.0f				mass_airflow_max	Maximum air flow rate from mass air flow sensor				
 0x01,0x02	0x51	0	1	0	8	0xFF	FUEL_TYPE	%.0f			1000000	fuel_type	Fuel type				
-0x01,0x02	0x52	0	1	0	8	0xFF	PERCENT	%.0f			1000000	ethanol_fuel_percentage	Ethanol fuel %				
+0x01,0x02	0x52	0	1	0	8	0xFF	PERCENT	%.0f	0	100	1000000	ethanol_fuel_percentage	Ethanol fuel %				
 0x01,0x02	0x53	0	2	0	16	0xFFFF	PRESS_VAPOR_ABS	%.3f			1000	pressure_vapor_evaporative_purge_absolute	Absolute Evap system Vapor Pressure				
 0x01,0x02	0x54	0	2	0	16	0xFFFF	PRESS_VAPOR_REL	%.0f			1000	pressure_vapor_evaporative_purge_rel	Evap System Vapor Pressure				
-0x01,0x02	0x55	0	1	0	8	0xFF	PERCENT_REL	%.1f			1000	fuel_trim_short_sec_b1	Short term secondary oxygen sensor trim bank 1				
-0x01,0x02	0x55	1	1	0	8	0xFF	PERCENT_REL	%.1f			1000	fuel_trim_short_sec_b3	Short term secondary oxygen sensor trim bank 3				
-0x01,0x02	0x56	0	1	0	8	0xFF	PERCENT_REL	%.1f			1000	fuel_trim_long_sec_b1	Long term secondary oxygen sensor trim bank 1				
-0x01,0x02	0x56	1	1	0	8	0xFF	PERCENT_REL	%.1f			1000	fuel_trim_long_sec_b3	Long term secondary oxygen sensor trim bank 3				
-0x01,0x02	0x57	0	1	0	8	0xFF	PERCENT_REL	%.1f			1000	fuel_trim_short_sec_b2	Short term secondary oxygen sensor trim bank 2				
-0x01,0x02	0x57	1	1	0	8	0xFF	PERCENT_REL	%.1f			1000	fuel_trim_short_sec_b4	Short term secondary oxygen sensor trim bank 4				
-0x01,0x02	0x58	0	1	0	8	0xFF	PERCENT_REL	%.1f			1000	fuel_trim_long_sec_b2	Long term secondary oxygen sensor trim bank 2				
-0x01,0x02	0x58	1	1	0	8	0xFF	PERCENT_REL	%.1f			1000	fuel_trim_long_sec_b4	Long term secondary oxygen sensor trim bank 4				
+0x01,0x02	0x55	0	1	0	8	0xFF	PERCENT_REL	%.1f	-100	100	1000	fuel_trim_short_sec_b1	Short term secondary oxygen sensor trim bank 1				
+0x01,0x02	0x55	1	1	0	8	0xFF	PERCENT_REL	%.1f	-100	100	1000	fuel_trim_short_sec_b3	Short term secondary oxygen sensor trim bank 3				
+0x01,0x02	0x56	0	1	0	8	0xFF	PERCENT_REL	%.1f	-100	100	1000	fuel_trim_long_sec_b1	Long term secondary oxygen sensor trim bank 1				
+0x01,0x02	0x56	1	1	0	8	0xFF	PERCENT_REL	%.1f	-100	100	1000	fuel_trim_long_sec_b3	Long term secondary oxygen sensor trim bank 3				
+0x01,0x02	0x57	0	1	0	8	0xFF	PERCENT_REL	%.1f	-100	100	1000	fuel_trim_short_sec_b2	Short term secondary oxygen sensor trim bank 2				
+0x01,0x02	0x57	1	1	0	8	0xFF	PERCENT_REL	%.1f	-100	100	1000	fuel_trim_short_sec_b4	Short term secondary oxygen sensor trim bank 4				
+0x01,0x02	0x58	0	1	0	8	0xFF	PERCENT_REL	%.1f	-100	100	1000	fuel_trim_long_sec_b2	Long term secondary oxygen sensor trim bank 2				
+0x01,0x02	0x58	1	1	0	8	0xFF	PERCENT_REL	%.1f	-100	100	1000	fuel_trim_long_sec_b4	Long term secondary oxygen sensor trim bank 4				
 0x01,0x02	0x59	0	2	0	16	0xFFFF	PRESS_WIDERANGE	%.1f				fuel_pressure_abs	Fuel rail pressure (absolute)				
-0x01,0x02	0x5A	0	1	0	8	0xFF	PERCENT	%.1f				accelerator_pedal_position	Relative accelerator pedal position				
-0x01,0x02	0x5B	0	1	0	8	0xFF	PERCENT	%.1f				time_remaining_life_battery_pack	Hybrid battery pack remaining life				
+0x01,0x02	0x5A	0	1	0	8	0xFF	PERCENT	%.1f	0	100		accelerator_pedal_position	Relative accelerator pedal position				
+0x01,0x02	0x5B	0	1	0	8	0xFF	PERCENT	%.1f	0	100		time_remaining_life_battery_pack	Hybrid battery pack remaining life				
 0x01,0x02	0x5C	0	1	0	8	0xFF	TEMPERATURE	%.0f			10000	engine_oil_temperature	Engine oil temperature				
 0x01,0x02	0x5D	0	2	0	16	0xFFFF	ANGLE_WIDERANGE	%.2f				fuel_injection_timing	Fuel injection timing				
 0x01,0x02	0x5E	0	2	0	16	0xFFFF	FCONS	%.2f				engine_fuel_rate	Engine fuel rate				
 0x01,0x02	0x5F	0	1	0	8	0xFF	OBD_REQUIREMENTS	%.0f			1000000	obd_requirements	OBD requirements				
-0x01,0x02	0x61	0	1	0	8	0xFF	PERCENT7_REL	%.1f				engine_torque_demand	Torque Driver demand				
-0x01,0x02	0x62	0	1	0	8	0xFF	PERCENT7_REL	%.1f				engine_torque	Torque Engine				
+0x01,0x02	0x61	0	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		engine_torque_demand	Torque Driver demand				
+0x01,0x02	0x62	0	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		engine_torque	Torque Engine				
 0x01,0x02	0x63	0	2	0	16	0xFFFF	TORQUE	%.0f				engine_torque_reference	Torque Engine reference				
-0x01,0x02	0x64	0	1	0	8	0xFF	PERCENT7_REL	%.1f				engine_torque_idle	Torque Idle				
-0x01,0x02	0x64	1	1	0	8	0xFF	PERCENT7_REL	%.1f				engine_torque_point_1	Torque Engine Point 1				
-0x01,0x02	0x64	2	1	0	8	0xFF	PERCENT7_REL	%.1f				engine_torque_point_2	Torque Engine Point 2				
-0x01,0x02	0x64	3	1	0	8	0xFF	PERCENT7_REL	%.1f				engine_torque_point_3	Torque Engine Point 3				
-0x01,0x02	0x64	4	1	0	8	0xFF	PERCENT7_REL	%.1f				engine_torque_point_4	Torque Engine Point 4				
-0x01,0x02	0x64	5	1	0	8	0xFF	PERCENT7_REL	%.1f				engine_torque_point_5	Torque Engine Point 5				
+0x01,0x02	0x64	0	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		engine_torque_idle	Torque Idle				
+0x01,0x02	0x64	1	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		engine_torque_point_1	Torque Engine Point 1				
+0x01,0x02	0x64	2	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		engine_torque_point_2	Torque Engine Point 2				
+0x01,0x02	0x64	3	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		engine_torque_point_3	Torque Engine Point 3				
+0x01,0x02	0x64	4	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		engine_torque_point_4	Torque Engine Point 4				
+0x01,0x02	0x64	5	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		engine_torque_point_5	Torque Engine Point 5				
 0x01,0x02	0x65	0	2	0	9	0x101	SWITCH_STATUS_8	%.0f			1000	status_pto	Power take off (PTO) status				
 0x01,0x02	0x65	0	2	1	9	0x101	SWITCH_STATUS_8	%.0f			1000	status_at_gear	AT Drive Status				
 0x01,0x02	0x65	0	2	2	9	0x101	SWITCH_STATUS_8	%.0f			1000	status_mt_gear	MT Drive status				
@@ -171,24 +171,24 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x68	4	1	0	8	0xFF	TEMPERATURE	%.2f	-40	120	10000	intake_air_temp_b2s1	Intake Air Temperature (Bank 2, Sensor 1)				
 0x01,0x02	0x68	5	1	0	8	0xFF	TEMPERATURE	%.2f	-40	120	10000	intake_air_temp_b2s2	Intake Air Temperature (Bank 2, Sensor 2)				
 0x01,0x02	0x68	6	1	0	8	0xFF	TEMPERATURE	%.2f	-40	120	10000	intake_air_temp_b2s3	Intake Air Temperature (Bank 2, Sensor 3)				
-0x01,0x02	0x69	1	1	0	8	0xFF	PERCENT	%.1f				egr_a_dutycycle	Commanded EGR A duty cycle				
-0x01,0x02	0x69	2	1	0	8	0xFF	PERCENT	%.1f				egr_a_position	Commanded EGR A position				
-0x01,0x02	0x69	3	1	0	8	0xFF	PERCENT7_REL	%.1f				egr_a_error	Commanded EGR A error				
-0x01,0x02	0x69	4	1	0	8	0xFF	PERCENT	%.1f				egr_b_dutycycle	Commanded EGR B duty cycle				
-0x01,0x02	0x69	5	1	0	8	0xFF	PERCENT	%.1f				egr_b_position	Commanded EGR B position				
-0x01,0x02	0x69	6	1	0	8	0xFF	PERCENT7_REL	%.1f				egr_b_error	Commanded EGR B error				
-0x01,0x02	0x6A	1	1	0	8	0xFF	PERCENT	%.1f				intake_air_control_a	Intake Air Flow Control A				
-0x01,0x02	0x6A	2	1	0	8	0xFF	PERCENT	%.1f				intake_air_position_a	Intake Air Flow Position A				
-0x01,0x02	0x6A	3	1	0	8	0xFF	PERCENT	%.1f				intake_air_control_b	Intake Air Flow Control B				
-0x01,0x02	0x6A	4	1	0	8	0xFF	PERCENT	%.1f				intake_air_position_b	Intake Air Flow Position B				
+0x01,0x02	0x69	1	1	0	8	0xFF	PERCENT	%.1f	0	100		egr_a_dutycycle	Commanded EGR A duty cycle				
+0x01,0x02	0x69	2	1	0	8	0xFF	PERCENT	%.1f	0	100		egr_a_position	Commanded EGR A position				
+0x01,0x02	0x69	3	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		egr_a_error	Commanded EGR A error				
+0x01,0x02	0x69	4	1	0	8	0xFF	PERCENT	%.1f	0	100		egr_b_dutycycle	Commanded EGR B duty cycle				
+0x01,0x02	0x69	5	1	0	8	0xFF	PERCENT	%.1f	0	100		egr_b_position	Commanded EGR B position				
+0x01,0x02	0x69	6	1	0	8	0xFF	PERCENT7_REL	%.1f	-100	100		egr_b_error	Commanded EGR B error				
+0x01,0x02	0x6A	1	1	0	8	0xFF	PERCENT	%.1f	0	100		intake_air_control_a	Intake Air Flow Control A				
+0x01,0x02	0x6A	2	1	0	8	0xFF	PERCENT	%.1f	0	100		intake_air_position_a	Intake Air Flow Position A				
+0x01,0x02	0x6A	3	1	0	8	0xFF	PERCENT	%.1f	0	100		intake_air_control_b	Intake Air Flow Control B				
+0x01,0x02	0x6A	4	1	0	8	0xFF	PERCENT	%.1f	0	100		intake_air_position_b	Intake Air Flow Position B				
 0x01,0x02	0x6B	1	1	0	8	0xFF	TEMPERATURE	%.2f	-40	120	10000	egr_temp_a	EGR temperature (Sensor A)				
 0x01,0x02	0x6B	2	1	0	8	0xFF	TEMPERATURE	%.2f	-40	120	10000	egr_temp_c	EGR temperature (Sensor C)				
 0x01,0x02	0x6B	3	1	0	8	0xFF	TEMPERATURE	%.2f	-40	120	10000	egr_temp_b	EGR temperature (Sensor B)				
 0x01,0x02	0x6B	4	1	0	8	0xFF	TEMPERATURE	%.2f	-40	120	10000	egr_temp_d	EGR temperature (Sensor D)				
-0x01,0x02	0x6C	1	1	0	8	0xFF	PERCENT	%.1f				throttle_control_a	Throttle Control A				
-0x01,0x02	0x6C	2	1	0	8	0xFF	PERCENT	%.1f				throttle_position_a	Throttle Position A				
-0x01,0x02	0x6C	3	1	0	8	0xFF	PERCENT	%.1f				throttle_control_b	Throttle Control B				
-0x01,0x02	0x6C	4	1	0	8	0xFF	PERCENT	%.1f				throttle_position_b	Throttle Position B				
+0x01,0x02	0x6C	1	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_control_a	Throttle Control A				
+0x01,0x02	0x6C	2	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position_a	Throttle Position A				
+0x01,0x02	0x6C	3	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_control_b	Throttle Control B				
+0x01,0x02	0x6C	4	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position_b	Throttle Position B				
 0x01,0x02	0x6D	1	2	0	16	0xFFFF	PRESS_WIDERANGE	%.0f				rail_pressure_cmd_a	Commanded Fuel Rail pressure A				
 0x01,0x02	0x6D	3	2	0	16	0xFFFF	PRESS_WIDERANGE	%.0f				rail_pressure_a	Fuel Rail pressure A				
 0x01,0x02	0x6D	5	1	0	8	0xFF	TEMPERATURE	%.2f	-40	120	10000	rail_temp_a	Fuel Rail temperature A				
@@ -207,16 +207,16 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x70	7	2	0	16	0xFFFF	PRESS_BOOST	%.2f				boost_pressure_b	Boost pressure B				
 0x01,0x02	0x70	8	1	0	2	0x3	STATE_LOOP	%.0f				boost_status_a	Boost Control status A				
 0x01,0x02	0x70	8	1	2	2	0x3	STATE_LOOP	%.0f				boost_status_b	Boost Control status B				
-0x01,0x02	0x71	1	1	0	8	0xFF	PERCENT	%.1f				vtg_position_cmd_a	Variable Geometry Turbo Commanded Position A				
-0x01,0x02	0x71	2	1	0	8	0xFF	PERCENT	%.1f				vtg_position_a	Variable Geometry Turbo Position A				
-0x01,0x02	0x71	3	1	0	8	0xFF	PERCENT	%.1f				vtg_position_cmd_b	Variable Geometry Turbo Commanded Position B				
-0x01,0x02	0x71	4	1	0	8	0xFF	PERCENT	%.1f				vtg_position_b	Variable Geometry Turbo Position B				
+0x01,0x02	0x71	1	1	0	8	0xFF	PERCENT	%.1f	0	100		vtg_position_cmd_a	Variable Geometry Turbo Commanded Position A				
+0x01,0x02	0x71	2	1	0	8	0xFF	PERCENT	%.1f	0	100		vtg_position_a	Variable Geometry Turbo Position A				
+0x01,0x02	0x71	3	1	0	8	0xFF	PERCENT	%.1f	0	100		vtg_position_cmd_b	Variable Geometry Turbo Commanded Position B				
+0x01,0x02	0x71	4	1	0	8	0xFF	PERCENT	%.1f	0	100		vtg_position_b	Variable Geometry Turbo Position B				
 0x01,0x02	0x71	5	1	0	2	0x3	STATE_LOOP	%.0f				vtg_status_a	Boost Control status A				
 0x01,0x02	0x71	5	1	2	2	0x3	STATE_LOOP	%.0f				vtg_status_b	Boost Control status B				
-0x01,0x02	0x72	1	1	0	8	0xFF	PERCENT	%.1f				wastegate_position_cmd_a	Wastegate Commanded Position A				
-0x01,0x02	0x72	2	1	0	8	0xFF	PERCENT	%.1f				wastegate_position_a	Wastegate Position A				
-0x01,0x02	0x72	3	1	0	8	0xFF	PERCENT	%.1f				wastegate_position_cmd_b	Wastegate Commanded Position B				
-0x01,0x02	0x72	4	1	0	8	0xFF	PERCENT	%.1f				wastegate_position_b	Wastegate Position B				
+0x01,0x02	0x72	1	1	0	8	0xFF	PERCENT	%.1f	0	100		wastegate_position_cmd_a	Wastegate Commanded Position A				
+0x01,0x02	0x72	2	1	0	8	0xFF	PERCENT	%.1f	0	100		wastegate_position_a	Wastegate Position A				
+0x01,0x02	0x72	3	1	0	8	0xFF	PERCENT	%.1f	0	100		wastegate_position_cmd_b	Wastegate Commanded Position B				
+0x01,0x02	0x72	4	1	0	8	0xFF	PERCENT	%.1f	0	100		wastegate_position_b	Wastegate Position B				
 0x01,0x02	0x73	1	2	0	16	0xFFFF	PRESS_EXHAUST	%.1f				exhaust_pressure_b1	Exhaust pressure B1				
 0x01,0x02	0x73	3	2	0	16	0xFFFF	PRESS_EXHAUST	%.1f				exhaust_pressure_b2	Exhaust pressure B2				
 0x01,0x02	0x74	1	2	0	16	0xFFFF	RPM_CHARGER	%.1f				rpm_charger_a	RPM Turbo Charger A				
@@ -280,7 +280,7 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x84	0	1	0	8	0xFF	TEMPERATURE	%.0f			10000	temp_manifold_surface	Intake Manifold Surface Temperature				
 0x01,0x02	0x85	1	2	0	16	0xFFFF	FCONS_FINE	%.2f				avg_reagent_consumption	Average Reagent consumption				
 0x01,0x02	0x85	3	2	0	16	0xFFFF	FCONS_FINE	%.2f				avg_demad_reagent_consumption	Average Reagent consumption demand				
-0x01,0x02	0x85	5	1	0	8	0xFF	PERCENT	%.1f				level_reagent_tank	Reagent Tank level				
+0x01,0x02	0x85	5	1	0	8	0xFF	PERCENT	%.1f	0	100		level_reagent_tank	Reagent Tank level				
 0x01,0x02	0x85	6	4	0	32	0xFFFFFFFF	HOURS	%.2f			1000000	rt_nox_warning	Runtime w/ active NOx warning				
 0x01,0x02	0x86	1	2	0	16	0xFFFF	PARTICLE_MASS	%.2f				particle_mass_b1	Particulate Mass concentration B1				
 0x01,0x02	0x86	3	2	0	16	0xFFFF	PARTICLE_MASS	%.2f				particle_mass_b2	Particulate Mass concentration B2				
@@ -317,7 +317,7 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x8A	33	4	0	32	0xFFFFFFFF	HOURS	%.2f			1000000	rt_eiaecd_20t1	Runtime EI-AECD #20 Timer 1				
 0x01,0x02	0x8A	37	4	0	32	0xFFFFFFFF	HOURS	%.2f			1000000	rt_eiaecd_20t2	Runtime EI-AECD #20 Timer 2				
 0x01,0x02	0x8B	1	1	0	8	0xFF	STATE_DPF	%.0f			1000	state_dpf	DPF Reneneration Status				
-0x01,0x02	0x8B	2	1	0	8	0xFF	PERCENT	%.1f			1000	load_dpf	Normalized Trigger for DPF Regeneration				
+0x01,0x02	0x8B	2	1	0	8	0xFF	PERCENT	%.1f	0	100	1000	load_dpf	Normalized Trigger for DPF Regeneration				
 0x01,0x02	0x8B	3	2	0	16	0xFFFF	HOURS	%.2f			100000	time_dpf_regen	Avg. Time between DPF Regenerations				
 0x01,0x02	0x8B	5	2	0	16	0xFFFF	DISTANCE	%.2f			100000	dist_dpf_regen	Avg. Distance between DPF Regenerations				
 0x01,0x02	0x8C	1	2	0	16	0xFFFF	PERCENT_O2	%.2f				o2_percent_b1s1	O2 Sensor Concentration B1S1				
@@ -328,7 +328,7 @@ svc	pid	ofs	len	bit_offset	bit_length	bit_mask	formula	format	min	max	update_cyc
 0x01,0x02	0x8C	11	2	0	16	0xFFFF	LAMBDA_O2	%.2f				o2_lambda_b1s2	O2 Sensor Lambda B1S2				
 0x01,0x02	0x8C	13	2	0	16	0xFFFF	LAMBDA_O2	%.2f				o2_lambda_b2s1	O2 Sensor Lambda B2S1				
 0x01,0x02	0x8C	15	2	0	16	0xFFFF	LAMBDA_O2	%.2f				o2_lambda_b2s2	O2 Sensor Lambda B2S2				
-0x01,0x02	0x8D	0	1	0	8	0xFF	PERCENT	%.1f				throttle_position	Throttle position				
+0x01,0x02	0x8D	0	1	0	8	0xFF	PERCENT	%.1f	0	100		throttle_position	Throttle position				
 0x01,0x02	0x8E	0	1	0	8	0xFF	PERCENT_FRIC	%.1f				percent_friction	Engine Torque Friction				
 0x01,0x02	0x8F	1	1	0	8	0xFF	STATE_PM	%.0f				state_pm_b1	PM Sensor status B1				
 0x01,0x02	0x8F	2	2	0	16	0xFFFF	PERCENT_DPF	%.2f				percent_dpf_b1	PM Sensor DPF load B1				

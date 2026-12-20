@@ -88,6 +88,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.Timer;
@@ -227,6 +228,12 @@ public class MainActivity extends PluginManager
     private static DfcItemAdapter mDfcAdapter;
     private static PluginDataAdapter mPluginDataAdapter;
     private static ObdItemAdapter currDataAdapter;
+
+    /** PID list adapter (used by the logs screen to chart measurements) */
+    static ObdItemAdapter getPidAdapter()
+    {
+        return mPidAdapter;
+    }
     /**
      * initial state of bluetooth adapter
      */
@@ -756,6 +763,10 @@ public class MainActivity extends PluginManager
                 pendingConnect = false;
                 Toast.makeText(this, R.string.jpp_bt_permission_needed, Toast.LENGTH_LONG).show();
             }
+        }
+        if (requestCode == REQUEST_LOCATION && JppLocation.hasPermission(this) && adapterConnected)
+        {
+            TripRecorder.get().start(this);
         }
     }
 
@@ -1934,6 +1945,7 @@ public class MainActivity extends PluginManager
      */
     private void userDisconnect()
     {
+        stopRecordings();
         adapterConnected = false;
         if (mCommService != null)
         {
@@ -1982,17 +1994,83 @@ public class MainActivity extends PluginManager
         applyMonitorFilter();
     }
 
-    /** start screen: logs (select parameters, then chart them) */
+    /** start screen: logs (graphs, recorded files, adapter messages) */
     public void onHomeLogs(View view)
     {
-        setObdService(ObdProt.OBD_SVC_DATA, getString(R.string.jpp_logs));
-        Toast.makeText(this, R.string.jpp_logs_hint, Toast.LENGTH_LONG).show();
+        // the vehicle has to deliver live data for graphs and recordings
+        if (CommService.elm.getService() != ObdProt.OBD_SVC_DATA)
+        {
+            setObdService(ObdProt.OBD_SVC_DATA, getString(R.string.jpp_logs));
+        }
+        startActivity(new Intent(this, LogsActivity.class));
     }
 
-    /** start screen: maps (not available yet) */
+    /** start screen: map with live position, routes and parked car */
     public void onHomeMaps(View view)
     {
-        Toast.makeText(this, R.string.jpp_maps_soon, Toast.LENGTH_SHORT).show();
+        startActivity(new Intent(this, MapsActivity.class));
+    }
+
+    /** start screen: recorded trips */
+    public void onHomeTrips(View view)
+    {
+        startActivity(new Intent(this, TripsActivity.class));
+    }
+
+    private static final int REQUEST_LOCATION = 10;
+
+    /** record the trip while the adapter is connected (needs the GPS permission) */
+    private void startTripRecording()
+    {
+        if (!JppLocation.hasPermission(this) && !prefs.getBoolean("jpp_location_asked", false))
+        {
+            prefs.edit().putBoolean("jpp_location_asked", true).apply();
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_LOCATION);
+        }
+        TripRecorder.get().start(this);
+    }
+
+    /** end of the connection: close trip and recordings */
+    private void stopRecordings()
+    {
+        TripRecorder.get().stop();
+        LogRecorder.get().stop();
+    }
+
+    /** monitors tab On-Board: raw results of the on-board monitoring tests (mode 06) */
+    private void showOnBoardMonitoring()
+    {
+        final Mode06Reader reader = new Mode06Reader();
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.jpp_tab_onboard)
+                .setMessage(R.string.jpp_onboard_reading)
+                .setNegativeButton(android.R.string.cancel, (d, w) -> reader.cancel())
+                .setCancelable(false)
+                .create();
+        dialog.show();
+        reader.run(new Mode06Reader.Callback()
+        {
+            @Override
+            public void onProgress(String message)
+            {
+                dialog.setMessage(getString(R.string.jpp_onboard_reading) + "\n" + message);
+            }
+
+            @Override
+            public void onFinished(List<String> lines)
+            {
+                dialog.dismiss();
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(R.string.jpp_tab_onboard)
+                        .setMessage(lines.isEmpty()
+                                ? getString(R.string.jpp_onboard_none)
+                                : getString(R.string.jpp_onboard_raw) + "\n\n"
+                                + android.text.TextUtils.join("\n", lines))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+            }
+        });
     }
 
     /** bottom tab selected */
@@ -2036,6 +2114,10 @@ public class MainActivity extends PluginManager
             {
                 openTabbed(2, idx, ObdProt.OBD_SVC_DATA, title);
                 applyMonitorFilter();
+            } else if (idx == 3)
+            {
+                openTabbed(2, 3, ObdProt.OBD_SVC_DATA, title);
+                showOnBoardMonitoring();
             }
         }
     }
@@ -2076,7 +2158,7 @@ public class MainActivity extends PluginManager
                 ? new int[]{R.string.jpp_tab_codes, R.string.jpp_tab_freeze,
                 R.string.jpp_tab_pids, R.string.jpp_tab_report}
                 : new int[]{R.string.jpp_tab_readiness, R.string.jpp_tab_o2,
-                R.string.jpp_tab_vehicle, 0};
+                R.string.jpp_tab_vehicle, R.string.jpp_tab_onboard};
         final int[] ids = {R.id.tab0, R.id.tab1, R.id.tab2, R.id.tab3};
         for (int i = 0; i < ids.length; i++)
         {
@@ -2149,28 +2231,76 @@ public class MainActivity extends PluginManager
         setFixedPids(pids);
     }
 
-    /** report tab: what has been read from the vehicle so far */
-    private void showDiagnosticReport()
+    /** is any of the vehicle's measurements in this PID range? */
+    private boolean anyPid(int from, int to)
     {
-        boolean readiness = false;
         for (Object o : ObdProt.PidPvs.values())
         {
-            if (o instanceof EcuDataPv && ((EcuDataPv) o).getAsInt(EcuDataPv.FID_PID) == 1)
+            if (o instanceof EcuDataPv)
             {
-                readiness = true;
-                break;
+                int pid = ((EcuDataPv) o).getAsInt(EcuDataPv.FID_PID);
+                if (pid >= from && pid <= to) return true;
             }
         }
-        String yes = getString(R.string.jpp_yes);
-        String no = getString(R.string.jpp_no);
-        String text = getString(R.string.jpp_report_readiness, readiness ? yes : no)
-                + "\n" + getString(R.string.jpp_report_codes, CommService.elm.getNumCodes())
-                + "\n" + getString(R.string.jpp_report_vehicle, ObdProt.VidPvs.size() > 0 ? yes : no)
-                + "\n" + getString(R.string.jpp_report_pids, ObdProt.PidPvs.size());
+        return false;
+    }
+
+    /** report tab: what the vehicle delivers; every entry opens its screen */
+    private void showDiagnosticReport()
+    {
+        final String ok = "\u2713  ";
+        final String bad = "\u2717  ";
+        boolean readiness = anyPid(0x01, 0x01);
+        boolean o2 = anyPid(0x13, 0x1F) || anyPid(0x24, 0x2B) || anyPid(0x34, 0x3B);
+        boolean vehicle = ObdProt.VidPvs.size() > 0;
+        boolean data = ObdProt.PidPvs.size() > 0;
+        final String[] entries = {
+                (readiness ? ok : bad) + getString(R.string.jpp_tab_readiness),
+                ok + getString(R.string.jpp_report_codes, CommService.elm.getNumCodes()),
+                (data ? ok : bad) + getString(R.string.jpp_tab_freeze),
+                (o2 ? ok : bad) + getString(R.string.jpp_tab_o2),
+                "\u25B6  " + getString(R.string.jpp_tab_onboard),
+                (vehicle ? ok : bad) + getString(R.string.jpp_tab_vehicle)};
+        final CharSequence monitors = getString(R.string.jpp_monitors);
+        final CharSequence diagnostics = getString(R.string.jpp_diagnostics);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.jpp_report_title)
-                .setMessage(text)
-                .setPositiveButton(android.R.string.ok, null)
+                .setItems(entries, (d, which) ->
+                {
+                    switch (which)
+                    {
+                        case 0:
+                            openTabbed(2, 0, ObdProt.OBD_SVC_DATA, monitors);
+                            applyMonitorFilter();
+                            break;
+                        case 1:
+                            openTabbed(1, 0, ObdProt.OBD_SVC_READ_CODES, diagnostics);
+                            break;
+                        case 2:
+                            openTabbed(1, 1, ObdProt.OBD_SVC_FREEZEFRAME, diagnostics);
+                            break;
+                        case 3:
+                            openTabbed(2, 1, ObdProt.OBD_SVC_DATA, monitors);
+                            applyMonitorFilter();
+                            break;
+                        case 4:
+                            openTabbed(2, 3, ObdProt.OBD_SVC_DATA, monitors);
+                            showOnBoardMonitoring();
+                            break;
+                        default:
+                            openTabbed(2, 2, ObdProt.OBD_SVC_VEH_INFO, monitors);
+                            break;
+                    }
+                })
+                .setNeutralButton(R.string.jpp_report_share, (d, w) ->
+                {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.jpp_report_title));
+                    send.putExtra(Intent.EXTRA_TEXT, android.text.TextUtils.join("\n", entries));
+                    startActivity(Intent.createChooser(send, getString(R.string.jpp_report_title)));
+                })
+                .setPositiveButton(R.string.jpp_close, null)
                 .show();
     }
 
@@ -3087,6 +3217,7 @@ public class MainActivity extends PluginManager
         adapterConnected = true;
         updateMenuVisibility();
         // send RESET to Elm adapter
+        startTripRecording();
         CommService.elm.reset();
     }
 
@@ -3095,6 +3226,7 @@ public class MainActivity extends PluginManager
      */
     private void onDisconnect()
     {
+        stopRecordings();
         boolean wasConnected = adapterConnected;
         adapterConnected = false;
         // handle further initialisations

@@ -14,8 +14,8 @@
     <!-- location only needed for BT/BLE scan on API 23-30; replaced by BLUETOOTH_SCAN on API 31+ -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"
         android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
-        android:maxSdkVersion="30" />
+    <!-- GPS for trips, logs and the map -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <!-- to keep Bluetooth measurement running even when screen is inactive -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -91,6 +91,18 @@
             android:name=".SettingsActivity"
             android:configChanges="touchscreen|orientation|screenSize"
             android:label="@string/settings" />
+        <activity
+            android:name=".TripsActivity"
+            android:configChanges="touchscreen|orientation|screenSize"
+            android:label="@string/jpp_trips" />
+        <activity
+            android:name=".MapsActivity"
+            android:configChanges="touchscreen|orientation|screenSize"
+            android:label="@string/jpp_maps" />
+        <activity
+            android:name=".LogsActivity"
+            android:configChanges="touchscreen|orientation|screenSize"
+            android:label="@string/jpp_logs" />
         <activity
             android:name=".PidCustomization"
             android:label="@string/customize_display"

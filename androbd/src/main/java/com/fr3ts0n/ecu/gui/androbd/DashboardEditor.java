@@ -33,8 +33,14 @@ final class DashboardEditor
 	/** get the user's dashboard gauges in display order */
 	static ArrayList<String> getItems()
 	{
+		return getItems(PREF, DEFAULT);
+	}
+
+	/** get the selected measurements stored under a preference key */
+	static ArrayList<String> getItems(String prefKey, String defaultValue)
+	{
 		ArrayList<String> result = new ArrayList<>();
-		String value = MainActivity.prefs.getString(PREF, DEFAULT);
+		String value = MainActivity.prefs.getString(prefKey, defaultValue);
 		for (String mnemonic : value.split(","))
 		{
 			String m = mnemonic.trim();
@@ -53,6 +59,13 @@ final class DashboardEditor
 	 * @param onSaved called after the selection has been stored (may be null)
 	 */
 	static void show(Context context, final Runnable onSaved)
+	{
+		show(context, PREF, DEFAULT, R.string.jpp_customize_dashboard, onSaved);
+	}
+
+	/** same, for any list of measurements (dashboard, logs) */
+	static void show(Context context, final String prefKey, final String defaultValue,
+					 int titleRes, final Runnable onSaved)
 	{
 		// offer what the connected vehicle supports, otherwise all known measurements
 		final ArrayList<EcuDataItem> candidates = new ArrayList<>();
@@ -80,7 +93,7 @@ final class DashboardEditor
 		}
 		Collections.sort(candidates, (a, b) -> String.valueOf(a.label).compareTo(String.valueOf(b.label)));
 
-		final ArrayList<String> selection = getItems();
+		final ArrayList<String> selection = getItems(prefKey, defaultValue);
 		final String[] labels = new String[candidates.size()];
 		final boolean[] checked = new boolean[candidates.size()];
 		for (int i = 0; i < candidates.size(); i++)
@@ -91,7 +104,7 @@ final class DashboardEditor
 		}
 
 		new AlertDialog.Builder(context)
-			.setTitle(R.string.jpp_customize_dashboard)
+			.setTitle(titleRes)
 			.setMultiChoiceItems(labels, checked, (dialog, which, isChecked) ->
 			{
 				String m = String.valueOf(candidates.get(which).pv.get(EcuDataPv.FID_MNEMONIC));
@@ -105,12 +118,12 @@ final class DashboardEditor
 			})
 			.setPositiveButton(android.R.string.ok, (dialog, which) ->
 			{
-				MainActivity.prefs.edit().putString(PREF, TextUtils.join(",", selection)).apply();
+				MainActivity.prefs.edit().putString(prefKey, TextUtils.join(",", selection)).apply();
 				if (onSaved != null) onSaved.run();
 			})
 			.setNeutralButton(R.string.jpp_dashboard_default, (dialog, which) ->
 			{
-				MainActivity.prefs.edit().putString(PREF, DEFAULT).apply();
+				MainActivity.prefs.edit().putString(prefKey, defaultValue).apply();
 				if (onSaved != null) onSaved.run();
 			})
 			.setNegativeButton(android.R.string.cancel, null)

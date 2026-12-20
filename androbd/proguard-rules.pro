@@ -29,3 +29,7 @@
 # initializer). Keeping package names avoids this whole bug class for any
 # current or future relative-resource lookup, at negligible size cost.
 -keeppackagenames
+
+# osmdroid map
+-keep class org.osmdroid.** { *; }
+-dontwarn org.osmdroid.**
