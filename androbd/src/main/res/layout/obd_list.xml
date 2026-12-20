@@ -20,6 +20,22 @@
         android:contentDescription="@string/select_fault_code"
         android:minHeight="48dp" />
 
+    <!-- codes sub-selector (Confirmed / Pending / Permanent / Clear) -->
+    <LinearLayout
+        android:id="@+id/sub_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:visibility="gone">
+
+        <TextView style="@style/JppSubTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:id="@+id/sub0" android:tag="3" android:onClick="onSubTabClicked" android:text="@string/jpp_codes_confirmed" />
+        <TextView style="@style/JppSubTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:id="@+id/sub1" android:tag="7" android:onClick="onSubTabClicked" android:text="@string/jpp_codes_pending" />
+        <TextView style="@style/JppSubTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:id="@+id/sub2" android:tag="10" android:onClick="onSubTabClicked" android:text="@string/jpp_codes_permanent" />
+        <TextView style="@style/JppSubTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:id="@+id/sub3" android:tag="clear" android:onClick="onSubTabClicked" android:textColor="#FF5252" android:text="@string/jpp_clear_codes" />
+    </LinearLayout>
+
     <ListView
         android:id="@android:id/list"
         android:layout_width="match_parent"
@@ -36,5 +52,21 @@
         android:clipToPadding="false"
         android:paddingTop="4dp"
         android:paddingBottom="4dp" />
+
+
+    <!-- bottom tab bar (Diagnostics / Monitors) -->
+    <LinearLayout
+        android:id="@+id/tab_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#2E2E2E"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView style="@style/JppTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:id="@+id/tab0" android:tag="0" android:onClick="onTabClicked" />
+        <TextView style="@style/JppTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:id="@+id/tab1" android:tag="1" android:onClick="onTabClicked" />
+        <TextView style="@style/JppTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:id="@+id/tab2" android:tag="2" android:onClick="onTabClicked" />
+        <TextView style="@style/JppTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:id="@+id/tab3" android:tag="3" android:onClick="onTabClicked" />
+    </LinearLayout>
 
 </LinearLayout>

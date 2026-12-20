@@ -80,6 +80,11 @@
             android:layout_weight="1"
             android:fillViewport="true">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
             <GridLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -91,7 +96,7 @@
                     <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_settings" />
                 </LinearLayout>
 
-                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeReadCodes">
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeDiagnostics">
                     <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_build" />
                     <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_diagnostics" />
                 </LinearLayout>
@@ -101,26 +106,34 @@
                     <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_dashboard" />
                 </LinearLayout>
 
-                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeLiveData">
-                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_chart" />
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeMaps">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_slideshow" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_maps" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeMonitors">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_visibility" />
                     <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_monitors" />
                 </LinearLayout>
 
-                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeVehicleInfo">
-                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_info" />
-                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_vehicle_info" />
-                </LinearLayout>
-
-                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeCustomizeDashboard">
-                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_filter" />
-                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_customize_dashboard" />
-                </LinearLayout>
-
-                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeClearCodes">
-                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_delete" />
-                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_clear_codes" />
+                <LinearLayout style="@style/JppTile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_columnWeight="1" android:layout_gravity="fill_horizontal" android:onClick="onHomeLogs">
+                    <ImageView style="@style/JppTileIcon" android:layout_width="72dp" android:layout_height="72dp" android:src="@drawable/ic_chart" />
+                    <TextView style="@style/JppTileLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/jpp_logs" />
                 </LinearLayout>
             </GridLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:onClick="onHomeCustomizeDashboard"
+                android:padding="14dp"
+                android:text="@string/jpp_customize_dashboard"
+                android:textColor="#4FA3FF"
+                android:textSize="14sp" />
+            </LinearLayout>
         </ScrollView>
 
         <TextView

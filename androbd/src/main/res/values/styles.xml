@@ -26,4 +26,24 @@
         <item name="android:textAllCaps">true</item>
         <item name="android:gravity">center</item>
     </style>
+
+    <!-- bottom tabs of Diagnostics / Monitors -->
+    <style name="JppTab">
+        <item name="android:gravity">center</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:textColor">#BDBDBD</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="JppSubTab">
+        <item name="android:gravity">center</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:textColor">#BDBDBD</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
 </resources>

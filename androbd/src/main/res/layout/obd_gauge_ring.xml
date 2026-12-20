@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top"
+    android:background="#000000"
+    android:orientation="vertical"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="6dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/gauge_bezel"
+        android:padding="6dp">
+
+        <com.github.anastr.speedviewlib.ProgressiveGauge
+            android:id="@+id/chart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            app:sv_backgroundCircleColor="#101010"
+            app:sv_speedTextColor="#FFFFFF"
+            app:sv_speedTextPosition="CENTER"
+            app:sv_speedometerBackColor="#1F2A38"
+            app:sv_speedometerColor="#1E88E5"
+            app:sv_speedometerMode="NORMAL"
+            app:sv_speedometerWidth="14dp"
+            app:sv_textColor="#FFFFFF"
+            app:sv_unitTextColor="#BDBDBD"
+            app:sv_withTremble="false" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:gravity="center_horizontal"
+        android:paddingTop="4dp"
+        android:text="TextView"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold" />
+
+</LinearLayout>

@@ -1953,6 +1953,227 @@ public class MainActivity extends PluginManager
         startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS);
     }
 
+    /** group of the bottom tab bar: 0=none, 1=Diagnostics, 2=Monitors */
+    private int tabGroup = 0;
+    /** selected tab inside the tab group */
+    private int activeTab = 0;
+    /** keep the tab bar on the next setObdService() call */
+    private boolean keepTabs = false;
+
+    /** open an OBD service together with the bottom tab bar of a group */
+    private void openTabbed(int group, int tab, int service, CharSequence title)
+    {
+        tabGroup = group;
+        activeTab = tab;
+        keepTabs = true;
+        setObdService(service, title);
+    }
+
+    /** start screen: diagnostics (trouble codes, freeze frame, PID values, report) */
+    public void onHomeDiagnostics(View view)
+    {
+        openTabbed(1, 0, ObdProt.OBD_SVC_READ_CODES, getString(R.string.jpp_diagnostics));
+    }
+
+    /** start screen: monitors (I/M readiness, O2 sensors, vehicle info) */
+    public void onHomeMonitors(View view)
+    {
+        openTabbed(2, 0, ObdProt.OBD_SVC_DATA, getString(R.string.jpp_monitors));
+        applyMonitorFilter();
+    }
+
+    /** start screen: logs (select parameters, then chart them) */
+    public void onHomeLogs(View view)
+    {
+        setObdService(ObdProt.OBD_SVC_DATA, getString(R.string.jpp_logs));
+        Toast.makeText(this, R.string.jpp_logs_hint, Toast.LENGTH_LONG).show();
+    }
+
+    /** start screen: maps (not available yet) */
+    public void onHomeMaps(View view)
+    {
+        Toast.makeText(this, R.string.jpp_maps_soon, Toast.LENGTH_SHORT).show();
+    }
+
+    /** bottom tab selected */
+    public void onTabClicked(View v)
+    {
+        int idx;
+        try
+        {
+            idx = Integer.parseInt(String.valueOf(v.getTag()));
+        } catch (NumberFormatException e)
+        {
+            return;
+        }
+        if (tabGroup == 1)
+        {
+            CharSequence title = getString(R.string.jpp_diagnostics);
+            switch (idx)
+            {
+                case 0:
+                    openTabbed(1, 0, ObdProt.OBD_SVC_READ_CODES, title);
+                    break;
+                case 1:
+                    openTabbed(1, 1, ObdProt.OBD_SVC_FREEZEFRAME, title);
+                    break;
+                case 2:
+                    openTabbed(1, 2, ObdProt.OBD_SVC_DATA, title);
+                    break;
+                case 3:
+                    activeTab = 3;
+                    updateTabBar();
+                    showDiagnosticReport();
+                    break;
+            }
+        } else if (tabGroup == 2)
+        {
+            CharSequence title = getString(R.string.jpp_monitors);
+            if (idx == 2)
+            {
+                openTabbed(2, 2, ObdProt.OBD_SVC_VEH_INFO, title);
+            } else if (idx == 0 || idx == 1)
+            {
+                openTabbed(2, idx, ObdProt.OBD_SVC_DATA, title);
+                applyMonitorFilter();
+            }
+        }
+    }
+
+    /** sub selector of the trouble code tab: confirmed / pending / permanent / clear */
+    public void onSubTabClicked(View v)
+    {
+        String tag = String.valueOf(v.getTag());
+        if ("clear".equals(tag))
+        {
+            clearObdFaultCodes();
+            return;
+        }
+        try
+        {
+            openTabbed(1, 0, Integer.parseInt(tag), getString(R.string.jpp_diagnostics));
+        } catch (NumberFormatException ignored)
+        {
+        }
+    }
+
+    /** show / hide and highlight the bottom tab bar for the current service */
+    private void updateTabBar()
+    {
+        View bar = findViewById(R.id.tab_bar);
+        View sub = findViewById(R.id.sub_bar);
+        if (bar == null || sub == null) return;
+
+        bar.setVisibility(tabGroup != 0 ? View.VISIBLE : View.GONE);
+        boolean codes = tabGroup == 1
+                && (obdService == ObdProt.OBD_SVC_READ_CODES
+                || obdService == ObdProt.OBD_SVC_PENDINGCODES
+                || obdService == ObdProt.OBD_SVC_PERMACODES);
+        sub.setVisibility(codes ? View.VISIBLE : View.GONE);
+        if (tabGroup == 0) return;
+
+        final int[] labels = (tabGroup == 1)
+                ? new int[]{R.string.jpp_tab_codes, R.string.jpp_tab_freeze,
+                R.string.jpp_tab_pids, R.string.jpp_tab_report}
+                : new int[]{R.string.jpp_tab_readiness, R.string.jpp_tab_o2,
+                R.string.jpp_tab_vehicle, 0};
+        final int[] ids = {R.id.tab0, R.id.tab1, R.id.tab2, R.id.tab3};
+        for (int i = 0; i < ids.length; i++)
+        {
+            View t = findViewById(ids[i]);
+            if (!(t instanceof android.widget.TextView)) continue;
+            if (labels[i] == 0)
+            {
+                t.setVisibility(View.GONE);
+                continue;
+            }
+            t.setVisibility(View.VISIBLE);
+            ((android.widget.TextView) t).setText(labels[i]);
+            ((android.widget.TextView) t).setTextColor(i == activeTab ? 0xFF4FA3FF : 0xFFBDBDBD);
+        }
+        final int[] subIds = {R.id.sub0, R.id.sub1, R.id.sub2};
+        final int[] subServices = {ObdProt.OBD_SVC_READ_CODES, ObdProt.OBD_SVC_PENDINGCODES,
+                ObdProt.OBD_SVC_PERMACODES};
+        for (int i = 0; i < subIds.length; i++)
+        {
+            View t = findViewById(subIds[i]);
+            if (t instanceof android.widget.TextView)
+            {
+                ((android.widget.TextView) t).setTextColor(
+                        obdService == subServices[i] ? 0xFF4FA3FF : 0xFFBDBDBD);
+            }
+        }
+    }
+
+    /** is the PID part of the selected monitor tab? */
+    private static boolean isMonitorPid(int tab, int pid)
+    {
+        if (tab == 0)
+        {
+            return pid == 0x01 || pid == 0x03 || pid == 0x12 || pid == 0x41;
+        }
+        return (pid >= 0x13 && pid <= 0x1F)
+                || (pid >= 0x24 && pid <= 0x2B)
+                || (pid >= 0x34 && pid <= 0x3B);
+    }
+
+    /** limit the data list to the PIDs of the selected monitor tab */
+    private void applyMonitorFilter()
+    {
+        applyMonitorFilterNow();
+        // the vehicle's PID list may arrive a bit later
+        new Handler(android.os.Looper.getMainLooper()).postDelayed(this::applyMonitorFilterNow, 2500);
+    }
+
+    private void applyMonitorFilterNow()
+    {
+        if (tabGroup != 2 || obdService != ObdProt.OBD_SVC_DATA
+                || currDataAdapter != mPidAdapter || activeTab > 1) return;
+        ArrayList<Integer> positions = new ArrayList<>();
+        TreeSet<Integer> pids = new TreeSet<>();
+        for (int i = 0; i < currDataAdapter.getCount(); i++)
+        {
+            Object item = currDataAdapter.getItem(i);
+            if (!(item instanceof EcuDataPv)) continue;
+            int pid = ((EcuDataPv) item).getAsInt(EcuDataPv.FID_PID);
+            if (isMonitorPid(activeTab, pid))
+            {
+                positions.add(i);
+                pids.add(pid);
+            }
+        }
+        if (positions.isEmpty()) return;
+        int[] pos = new int[positions.size()];
+        for (int i = 0; i < pos.length; i++) pos[i] = positions.get(i);
+        currDataAdapter.filterPositions(pos);
+        setFixedPids(pids);
+    }
+
+    /** report tab: what has been read from the vehicle so far */
+    private void showDiagnosticReport()
+    {
+        boolean readiness = false;
+        for (Object o : ObdProt.PidPvs.values())
+        {
+            if (o instanceof EcuDataPv && ((EcuDataPv) o).getAsInt(EcuDataPv.FID_PID) == 1)
+            {
+                readiness = true;
+                break;
+            }
+        }
+        String yes = getString(R.string.jpp_yes);
+        String no = getString(R.string.jpp_no);
+        String text = getString(R.string.jpp_report_readiness, readiness ? yes : no)
+                + "\n" + getString(R.string.jpp_report_codes, CommService.elm.getNumCodes())
+                + "\n" + getString(R.string.jpp_report_vehicle, ObdProt.VidPvs.size() > 0 ? yes : no)
+                + "\n" + getString(R.string.jpp_report_pids, ObdProt.PidPvs.size());
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.jpp_report_title)
+                .setMessage(text)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
     /** start screen: live data list */
     public void onHomeLiveData(View view)
     {
@@ -2714,6 +2935,9 @@ public class MainActivity extends PluginManager
      */
     private void setObdService(int newObdService, CharSequence menuTitle)
     {
+        // the bottom tab bar stays only for tab navigation
+        if (!keepTabs) tabGroup = 0;
+        keepTabs = false;
         // remember this as current OBD service
         obdService = newObdService;
         ignoreNrcs = false;
@@ -2784,6 +3008,8 @@ public class MainActivity extends PluginManager
         setFiltered(false);
 
         setListAdapter(currDataAdapter);
+
+        updateTabBar();
 
         // remember this as last selected service
         if (newObdService > ObdProt.OBD_SVC_NONE)

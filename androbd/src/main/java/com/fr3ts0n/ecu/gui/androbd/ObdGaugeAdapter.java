@@ -27,9 +27,11 @@ import android.widget.TextView;
 
 import com.fr3ts0n.ecu.EcuDataPv;
 import com.github.anastr.speedviewlib.AwesomeSpeedometer;
+import com.github.anastr.speedviewlib.Gauge;
 
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -47,7 +49,7 @@ class ObdGaugeAdapter extends ArrayAdapter<EcuDataPv>
 
 	static class ViewHolder
 	{
-		AwesomeSpeedometer gauge;
+		Gauge gauge;
 		TextView tvDescr;
 	}
 
@@ -57,6 +59,38 @@ class ObdGaugeAdapter extends ArrayAdapter<EcuDataPv>
 		mInflater = (LayoutInflater) context
 			.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
 		resourceId = resource;
+	}
+
+	/** gauge layouts: 0 = chrome needle, 1 = blue ring, 2 = red */
+	private static final int[] STYLE_LAYOUTS =
+		{R.layout.obd_gauge, R.layout.obd_gauge_ring, R.layout.obd_gauge_red};
+
+	@Override
+	public int getViewTypeCount()
+	{
+		return STYLE_LAYOUTS.length;
+	}
+
+	@Override
+	public int getItemViewType(int position)
+	{
+		return styleOf(getItem(position));
+	}
+
+	/** choose the gauge style by the unit of the measurement */
+	private static int styleOf(EcuDataPv pv)
+	{
+		if (pv == null) return 1;
+		String units = String.valueOf(pv.getUnits()).toLowerCase(Locale.ROOT);
+		if (units.contains("km/h") || units.contains("mph") || units.contains("\u00b0"))
+		{
+			return 0;
+		}
+		if (units.equals("v") || units.contains("l/h") || units.contains("/hr") || units.contains("gph"))
+		{
+			return 2;
+		}
+		return 1;
 	}
 
 	/* (non-Javadoc)
@@ -72,7 +106,7 @@ class ObdGaugeAdapter extends ArrayAdapter<EcuDataPv>
 		// if no recycled convertView delivered, then create a new one
 		if (convertView == null)
 		{
-			convertView = mInflater.inflate(resourceId, parent, false);
+			convertView = mInflater.inflate(STYLE_LAYOUTS[styleOf(currPv)], parent, false);
 
 			holder = new ViewHolder();
 			// get all views into view holder
@@ -109,7 +143,10 @@ class ObdGaugeAdapter extends ArrayAdapter<EcuDataPv>
 		if (maxValue.floatValue() <= minValue.floatValue()) maxValue = minValue.floatValue() + 1f;
 
 		// Tick triangles show in PID color
-		holder.gauge.setTrianglesColor(pidColor);
+		if (holder.gauge instanceof AwesomeSpeedometer)
+		{
+			((AwesomeSpeedometer) holder.gauge).setTrianglesColor(pidColor);
+		}
 		// Use PID specific units and value format
 		holder.gauge.setUnit(currPv.getUnits());
 		holder.gauge.setSpeedTextListener(aFloat -> String.format(format, aFloat));
