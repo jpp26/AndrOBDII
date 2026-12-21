@@ -10,8 +10,10 @@
     android:paddingVertical="6dp">
 
     <FrameLayout
+        android:id="@+id/bezel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
         android:background="@drawable/gauge_bezel"
         android:padding="6dp">
 
@@ -37,10 +39,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
+        android:ellipsize="end"
         android:gravity="center_horizontal"
+        android:maxLines="2"
         android:paddingTop="4dp"
         android:text="TextView"
         android:textColor="#FFFFFF"
+        android:textSize="13sp"
         android:textStyle="bold" />
 
 </LinearLayout>

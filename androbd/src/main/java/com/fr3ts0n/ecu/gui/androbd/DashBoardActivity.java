@@ -214,12 +214,27 @@ public class DashBoardActivity extends AppCompatActivity
 		}
 		pageCount = Math.max(1, (allPvs.size() + PAGE_SIZE - 1) / PAGE_SIZE);
 		if (page >= pageCount) page = pageCount - 1;
-		showPage();
+		// show once the grid has its final size (needed to size the gauges)
+		grid.post(this::showPage);
 	}
 
 	/** show the gauges of the current page */
 	private void showPage()
 	{
+		if (grid.getWidth() == 0 || grid.getHeight() == 0)
+		{
+			// not laid out yet: try again after the layout pass
+			grid.post(this::showPage);
+			return;
+		}
+		// one cell per gauge: PAGE_SIZE gauges fill the page, each gauge is a full circle
+		int cols = grid.getNumColumns();
+		int rows = (PAGE_SIZE + cols - 1) / cols;
+		float dp = getResources().getDisplayMetrics().density;
+		int cellW = grid.getWidth() / cols;
+		int cellH = (grid.getHeight() - grid.getPaddingTop()) / rows;
+		int side = Math.max(0, Math.min(cellW - (int) (20 * dp), cellH - (int) (56 * dp)));
+		adapter.setCellSize(cellH, side);
 		for (EcuDataPv pv : allPvs)
 		{
 			pv.removePvChangeListener(this);

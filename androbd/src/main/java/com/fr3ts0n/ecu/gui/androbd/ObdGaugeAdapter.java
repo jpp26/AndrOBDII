@@ -22,6 +22,8 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AbsListView;
+import android.widget.LinearLayout;
 import android.widget.ArrayAdapter;
 import android.widget.TextView;
 
@@ -59,6 +61,17 @@ class ObdGaugeAdapter extends ArrayAdapter<EcuDataPv>
 		mInflater = (LayoutInflater) context
 			.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
 		resourceId = resource;
+	}
+
+	/** fixed size of one grid cell and of the (square) gauge inside it, in pixels */
+	private int cellHeight = 0;
+	private int gaugeSide = 0;
+
+	/** set the cell geometry so every gauge is a full circle and rows never overlap */
+	void setCellSize(int cellHeight, int gaugeSide)
+	{
+		this.cellHeight = cellHeight;
+		this.gaugeSide = gaugeSide;
 	}
 
 	/** gauge layouts: 0 = chrome needle, 1 = blue ring, 2 = red */
@@ -120,6 +133,19 @@ class ObdGaugeAdapter extends ArrayAdapter<EcuDataPv>
 		{
 			// recall previous holder
 			holder = (ViewHolder)convertView.getTag();
+		}
+		// fixed cell height and square gauge (circular bezel, no overlap)
+		if (cellHeight > 0 && gaugeSide > 0)
+		{
+			convertView.setLayoutParams(new AbsListView.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT, cellHeight));
+			View bezel = convertView.findViewById(R.id.bezel);
+			if (bezel != null)
+			{
+				LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(gaugeSide, gaugeSide);
+				lp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+				bezel.setLayoutParams(lp);
+			}
 		}
 		// Get display color ...
 		int pidColor = ColorAdapter.getItemColor(currPv);
