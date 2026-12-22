@@ -5,15 +5,11 @@
     android:layout_height="match_parent"
     android:background="#000000" >
 
-    <GridView
-        android:id="@android:id/list"
+    <androidx.viewpager.widget.ViewPager
+        android:id="@+id/pager"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@+id/page_dots"
-        android:choiceMode="none"
-        android:paddingTop="40dp"
-        android:clipToPadding="false"
-        />
+        android:layout_above="@+id/page_dots" />
 
     <!-- edit the gauges without leaving the dashboard -->
     <TextView

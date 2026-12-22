@@ -276,4 +276,13 @@
     <string name="jpp_dashboard_empty">Primero elige los indicadores de tu dashboard</string>
     <string name="jpp_dashboard_default">Por defecto</string>
     <string name="jpp_dashboard">Dashboard</string>
+    <string name="jpp_add_sensor">Agregar sensor</string>
+    <string name="jpp_add_page">Agregar página</string>
+    <string name="jpp_remove_page">Quitar esta página</string>
+    <string name="jpp_change_sensor">Cambiar sensor</string>
+    <string name="jpp_move_before">Mover antes</string>
+    <string name="jpp_move_after">Mover después</string>
+    <string name="jpp_remove_sensor">Quitar</string>
+    <string name="jpp_customize_sensor">Personalizar</string>
+    <string name="jpp_sensor_unavailable">(no informado por el auto)</string>
 </resources>

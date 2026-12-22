@@ -18,24 +18,24 @@
 
 package com.fr3ts0n.ecu.gui.androbd;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
 import android.os.PowerManager;
-import android.util.DisplayMetrics;
-import android.view.GestureDetector;
-import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.AdapterView;
-import android.widget.GridView;
 import android.widget.ListAdapter;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.viewpager.widget.PagerAdapter;
+import androidx.viewpager.widget.ViewPager;
 
 import com.fr3ts0n.ecu.EcuDataItem;
 import com.fr3ts0n.ecu.EcuDataItems;
@@ -43,9 +43,10 @@ import com.fr3ts0n.ecu.EcuDataPv;
 import com.fr3ts0n.ecu.prot.obd.ObdProt;
 import com.fr3ts0n.pvs.PvChangeEvent;
 import com.fr3ts0n.pvs.PvChangeListener;
-import com.github.anastr.speedviewlib.Gauge;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.HashSet;
 import java.util.Objects;
 
@@ -54,7 +55,7 @@ import java.util.Objects;
  * Display selected data items as dashboard
  */
 public class DashBoardActivity extends AppCompatActivity
-		implements PvChangeListener, AdapterView.OnItemLongClickListener
+		implements PvChangeListener
 {
 	/**
 	 * For passing the index number of the <code>Sensor</code> in its
@@ -89,25 +90,17 @@ public class DashBoardActivity extends AppCompatActivity
 	};
 
 	/**
-	 * Minimum size for gauges to be displayed
-	 */
-	private static int MIN_GAUGE_SIZE = 300; /* dp */
-
-	/**
 	 * the wake lock to keep app communication alive
 	 */
 	private PowerManager.WakeLock wakeLock;
-	private transient ObdGaugeAdapter adapter;
-	private transient GridView grid;
+	private transient ViewPager pager;
+	private transient GaugePagerAdapter pagerAdapter;
 
-	/** gauges per page */
-	private static final int PAGE_SIZE = 6;
-	/** all gauges of the dashboard */
-	private final ArrayList<EcuDataPv> allPvs = new ArrayList<>();
+	/** gauges of each page */
+	private final ArrayList<ArrayList<EcuDataPv>> pages = new ArrayList<>();
+	/** views currently showing a measurement */
+	private final IdentityHashMap<EcuDataPv, GaugeView> gauges = new IdentityHashMap<>();
 	private int page = 0;
-	private int pageCount = 1;
-	/** detects the swipe between pages */
-	private GestureDetector flingDetector;
 
 	/** Map to uniquely collect PID numbers */
 	private final HashSet<Integer> pidNumbers = new HashSet<>();
@@ -115,9 +108,6 @@ public class DashBoardActivity extends AppCompatActivity
 	protected static final int MESSAGE_UPDATE_VIEW = 1;
 
 	private static ListAdapter mAdapter = null;
-	/** display metrics */
-	private static final DisplayMetrics metrics = new DisplayMetrics();
-
 	/** record positions to be charted */
 	private transient int[] positions;
 
@@ -126,14 +116,6 @@ public class DashBoardActivity extends AppCompatActivity
 	{
 		return mAdapter;
 	}
-
-	// screen distribution matrix
-	private static final int[][] rowCols=
-	{
-		{1,1},{1,1},{2,1},{2,2},{2,2},{3,2},{3,2},{4,2},{4,2},{3,3},
-		{4,3},{4,3},{4,3},{4,4},{4,4},{4,4},{4,4},{5,4},{5,4},{5,4},{5,4}
-	};
-
 
 	/**
 	 * Set list adapter as data source of display
@@ -152,104 +134,93 @@ public class DashBoardActivity extends AppCompatActivity
 		@Override
 		public void handleMessage(Message msg)
 		{
-
-			switch (msg.what)
+			if (msg.what == MESSAGE_UPDATE_VIEW)
 			{
-				case MESSAGE_UPDATE_VIEW:
-					EcuDataPv currPv = (EcuDataPv)msg.obj;
-					View itemView = grid.getChildAt(msg.arg1);
-					if(itemView != null)
-					{
-						Gauge gauge = itemView.findViewById(R.id.chart);
-						if(gauge != null)
-						{
-							Object val = currPv.get(EcuDataPv.FID_VALUE);
-							if (val instanceof Number) gauge.speedTo(((Number) val).floatValue());
-						}
-					}
-					break;
+				EcuDataPv currPv = (EcuDataPv) msg.obj;
+				GaugeView gauge = gauges.get(currPv);
+				Object val = currPv.get(EcuDataPv.FID_VALUE);
+				if (gauge != null && val instanceof Number)
+				{
+					gauge.setValue(((Number) val).floatValue());
+				}
 			}
 		}
 	};
 
-	/**
-	 * Update scaling of dashboard items
-	 *
-	 * Used for:
-	 * - start/resume activity
-	 * - screen size / orientation change
-	 */
+	/** true if the shown pages are the user's dashboard (not a list selection) */
+	private boolean isUserDashboard()
+	{
+		return mnemonics != null;
+	}
+
+	/** (re-)build all pages: start, edit, orientation change */
 	void updateDashboardScaling()
 	{
-		getWindowManager().getDefaultDisplay().getMetrics(metrics);
-		boolean landscape = metrics.widthPixels > metrics.heightPixels;
-		// 2 x 3 gauges per page (3 x 2 in landscape)
-		grid.setNumColumns(landscape ? 3 : 2);
-
-		allPvs.clear();
-		pidNumbers.clear();
-		if (mnemonics != null)
+		removeListeners();
+		pages.clear();
+		if (isUserDashboard())
 		{
-			// user dashboard: measurements selected by mnemonic
-			for (String mnemonic : mnemonics)
+			for (ArrayList<String> names : DashboardEditor.getPages())
 			{
-				EcuDataItem item = EcuDataItems.byMnemonic.get(mnemonic);
-				if (item == null || item.pv == null) continue;
-				pidNumbers.add(item.pid);
-				allPvs.add(item.pv);
+				ArrayList<EcuDataPv> pvs = new ArrayList<>();
+				for (String mnemonic : names)
+				{
+					EcuDataItem item = EcuDataItems.byMnemonic.get(mnemonic);
+					if (item != null && item.pv != null) pvs.add(item.pv);
+				}
+				pages.add(pvs);
 			}
 		}
 		else if (positions != null && mAdapter != null)
 		{
+			ArrayList<EcuDataPv> pvs = new ArrayList<>();
 			for (int position : positions)
 			{
-				// get corresponding Process variable
 				EcuDataPv currPv = (EcuDataPv) mAdapter.getItem(position);
-				if (currPv != null)
+				if (currPv == null) continue;
+				if (pvs.size() == DashboardEditor.PAGE_SIZE)
 				{
-					pidNumbers.add(currPv.getAsInt(EcuDataPv.FID_PID));
-					allPvs.add(currPv);
+					pages.add(pvs);
+					pvs = new ArrayList<>();
 				}
+				pvs.add(currPv);
 			}
+			pages.add(pvs);
 		}
-		pageCount = Math.max(1, (allPvs.size() + PAGE_SIZE - 1) / PAGE_SIZE);
-		if (page >= pageCount) page = pageCount - 1;
-		// show once the grid has its final size (needed to size the gauges)
-		grid.post(this::showPage);
+		if (pages.isEmpty()) pages.add(new ArrayList<>());
+		page = Math.max(0, Math.min(page, pages.size() - 1));
+
+		for (ArrayList<EcuDataPv> pvs : pages)
+		{
+			for (EcuDataPv pv : pvs) pv.addPvChangeListener(this, PvChangeEvent.PV_MODIFIED);
+		}
+		gauges.clear();
+		int target = page;
+		pager.setAdapter(pagerAdapter);
+		pager.setCurrentItem(target, false);
+		page = target;
+		updateDots();
+		limitPids();
 	}
 
-	/** show the gauges of the current page */
-	private void showPage()
+	/** request only the measurements of the visible page from the vehicle */
+	private void limitPids()
 	{
-		if (grid.getWidth() == 0 || grid.getHeight() == 0)
+		pidNumbers.clear();
+		if (page < pages.size())
 		{
-			// not laid out yet: try again after the layout pass
-			grid.post(this::showPage);
-			return;
+			for (EcuDataPv pv : pages.get(page)) pidNumbers.add(pv.getAsInt(EcuDataPv.FID_PID));
 		}
-		// one cell per gauge: PAGE_SIZE gauges fill the page, each gauge is a full circle
-		int cols = grid.getNumColumns();
-		int rows = (PAGE_SIZE + cols - 1) / cols;
-		float dp = getResources().getDisplayMetrics().density;
-		int cellW = grid.getWidth() / cols;
-		int cellH = (grid.getHeight() - grid.getPaddingTop()) / rows;
-		int side = Math.max(0, Math.min(cellW - (int) (20 * dp), cellH - (int) (56 * dp)));
-		adapter.setCellSize(cellH, side);
-		for (EcuDataPv pv : allPvs)
+		ObdProt.resetFixedPid();
+		MainActivity.setFixedPids(pidNumbers);
+	}
+
+	private void removeListeners()
+	{
+		for (ArrayList<EcuDataPv> pvs : pages)
 		{
-			pv.removePvChangeListener(this);
+			for (EcuDataPv pv : pvs) pv.removePvChangeListener(this);
 		}
-		adapter.clear();
-		int from = page * PAGE_SIZE;
-		int to = Math.min(allPvs.size(), from + PAGE_SIZE);
-		for (int i = from; i < to; i++)
-		{
-			EcuDataPv pv = allPvs.get(i);
-			adapter.add(pv);
-			pv.addPvChangeListener(this, PvChangeEvent.PV_MODIFIED);
-		}
-		grid.setAdapter(adapter);
-		updateDots();
 	}
 
 	/** page indicator below the gauges */
@@ -258,45 +229,207 @@ public class DashBoardActivity extends AppCompatActivity
 		TextView dots = findViewById(R.id.page_dots);
 		if (dots == null) return;
 		StringBuilder sb = new StringBuilder();
-		for (int i = 0; i < pageCount; i++)
+		for (int i = 0; i < pages.size(); i++)
 		{
 			if (i > 0) sb.append("  ");
 			sb.append(i == page ? "\u25CF" : "\u25CB");
 		}
 		dots.setText(sb);
-		dots.setVisibility(pageCount > 1 ? View.VISIBLE : View.GONE);
+		dots.setVisibility(pages.size() > 1 ? View.VISIBLE : View.GONE);
 	}
 
-	/** go to the next (+1) or previous (-1) page */
-	private void changePage(int delta)
+	private GaugeView createGauge(EcuDataPv pv)
 	{
-		int newPage = Math.max(0, Math.min(pageCount - 1, page + delta));
-		if (newPage != page)
+		GaugeView gauge = new GaugeView(this);
+		Object rawMin = pv.get(EcuDataPv.FID_MIN);
+		Object rawMax = pv.get(EcuDataPv.FID_MAX);
+		float min = (rawMin instanceof Number) ? ((Number) rawMin).floatValue() : 0f;
+		float max = (rawMax instanceof Number) ? ((Number) rawMax).floatValue() : 255f;
+		if (max <= min) max = min + 1f;
+		gauge.configure(String.valueOf(pv.get(EcuDataPv.FID_DESCRIPT)), pv.getUnits(),
+			(String) pv.get(EcuDataPv.FID_FORMAT), min, max);
+		Object value = pv.get(EcuDataPv.FID_VALUE);
+		if (value instanceof Number) gauge.setValue(((Number) value).floatValue());
+		gauge.setOnLongClickListener(v ->
 		{
-			page = newPage;
-			showPage();
+			onGaugeLongClick(pv);
+			return true;
+		});
+		gauges.put(pv, gauge);
+		return gauge;
+	}
+
+	/** one view per dashboard page, swiped horizontally */
+	private class GaugePagerAdapter extends PagerAdapter
+	{
+		@Override
+		public int getCount()
+		{
+			return pages.size();
+		}
+
+		@Override
+		public boolean isViewFromObject(@NonNull View view, @NonNull Object object)
+		{
+			return view == object;
+		}
+
+		@NonNull
+		@Override
+		public Object instantiateItem(@NonNull ViewGroup container, int position)
+		{
+			GaugePage view = new GaugePage(DashBoardActivity.this);
+			// keep the edit button free
+			float dp = getResources().getDisplayMetrics().density;
+			if (findViewById(R.id.btn_edit) != null) view.setPadding(0, (int) (44 * dp), 0, 0);
+			for (EcuDataPv pv : pages.get(position)) view.addView(createGauge(pv));
+			container.addView(view);
+			return view;
+		}
+
+		@Override
+		public void destroyItem(@NonNull ViewGroup container, int position, @NonNull Object object)
+		{
+			GaugePage view = (GaugePage) object;
+			for (int i = 0; i < view.getChildCount(); i++)
+			{
+				gauges.values().remove(view.getChildAt(i));
+			}
+			container.removeView(view);
+		}
+
+		@Override
+		public int getItemPosition(@NonNull Object object)
+		{
+			return POSITION_NONE;
 		}
 	}
 
-	/** swipe left / right changes the page */
-	@Override
-	public boolean dispatchTouchEvent(MotionEvent ev)
+	/** show the user dashboard after it has been edited */
+	private void showUserDashboard(int newPage)
 	{
-		if (flingDetector != null) flingDetector.onTouchEvent(ev);
-		return super.dispatchTouchEvent(ev);
+		removeListeners();
+		pages.clear();
+		mnemonics = DashboardEditor.getItems().toArray(new String[0]);
+		page = newPage;
+		updateDashboardScaling();
 	}
 
-	/** edit button: choose the gauges of the dashboard without leaving the screen */
+	/** edit button: sensors and pages */
 	public void onEditClicked(View view)
 	{
-		DashboardEditor.show(this, () ->
+		// a list selection is only displayed: editing switches to the user dashboard
+		if (!isUserDashboard()) showUserDashboard(0);
+		String[] actions = {
+			getString(R.string.jpp_add_sensor),
+			getString(R.string.jpp_add_page),
+			getString(R.string.jpp_remove_page),
+			getString(R.string.jpp_dashboard_default)
+		};
+		new AlertDialog.Builder(this).setItems(actions, (dialog, which) ->
 		{
-			mnemonics = DashboardEditor.getItems().toArray(new String[0]);
-			page = 0;
-			updateDashboardScaling();
-			ObdProt.resetFixedPid();
-			MainActivity.setFixedPids(pidNumbers);
+			ArrayList<ArrayList<String>> layout = DashboardEditor.getPages();
+			switch (which)
+			{
+				case 0:
+					addSensors();
+					break;
+				case 1:
+					layout.add(page + 1, new ArrayList<>());
+					DashboardEditor.savePages(layout);
+					showUserDashboard(page + 1);
+					break;
+				case 2:
+					if (layout.size() > 1) layout.remove(page);
+					else layout.get(0).clear();
+					DashboardEditor.savePages(layout);
+					showUserDashboard(page);
+					break;
+				default:
+					DashboardEditor.resetPages();
+					showUserDashboard(0);
+			}
+		}).show();
+	}
+
+	/** add sensors to the visible page, overflow goes to new pages after it */
+	private void addSensors()
+	{
+		DashboardEditor.pickSensors(this, false, picked ->
+		{
+			ArrayList<ArrayList<String>> layout = DashboardEditor.getPages();
+			int target = page;
+			int first = -1;
+			for (String mnemonic : picked)
+			{
+				if (layout.get(target).size() >= DashboardEditor.PAGE_SIZE)
+				{
+					layout.add(++target, new ArrayList<>());
+				}
+				layout.get(target).add(mnemonic);
+				if (first < 0) first = target;
+			}
+			DashboardEditor.savePages(layout);
+			showUserDashboard(first < 0 ? page : first);
 		});
+	}
+
+	/** long press on a gauge: change, move, remove or customize it */
+	private void onGaugeLongClick(EcuDataPv pv)
+	{
+		if (!isUserDashboard())
+		{
+			customize(pv);
+			return;
+		}
+		String mnemonic = String.valueOf(pv.get(EcuDataPv.FID_MNEMONIC));
+		String[] actions = {
+			getString(R.string.jpp_change_sensor),
+			getString(R.string.jpp_move_before),
+			getString(R.string.jpp_move_after),
+			getString(R.string.jpp_remove_sensor),
+			getString(R.string.jpp_customize_sensor)
+		};
+		new AlertDialog.Builder(this)
+			.setTitle(String.valueOf(pv.get(EcuDataPv.FID_DESCRIPT)))
+			.setItems(actions, (dialog, which) ->
+			{
+				ArrayList<ArrayList<String>> layout = DashboardEditor.getPages();
+				ArrayList<String> current = layout.get(page);
+				int index = current.indexOf(mnemonic);
+				if (index < 0) return;
+				switch (which)
+				{
+					case 0:
+						DashboardEditor.pickSensors(this, true, picked ->
+						{
+							current.set(index, picked.get(0));
+							DashboardEditor.savePages(layout);
+							showUserDashboard(page);
+						});
+						return;
+					case 1:
+						if (index > 0) Collections.swap(current, index, index - 1);
+						break;
+					case 2:
+						if (index < current.size() - 1) Collections.swap(current, index, index + 1);
+						break;
+					case 3:
+						current.remove(index);
+						break;
+					default:
+						customize(pv);
+						return;
+				}
+				DashboardEditor.savePages(layout);
+				showUserDashboard(page);
+			}).show();
+	}
+
+	private void customize(EcuDataPv pv)
+	{
+		PidCustomization.item = EcuDataItems.byMnemonic.get(pv.get(EcuDataPv.FID_MNEMONIC));
+		startActivity(new Intent(this, PidCustomization.class));
 	}
 
 	@Override
@@ -327,28 +460,18 @@ public class DashBoardActivity extends AppCompatActivity
 		// set the desired content screen
 		int resId = getIntent().getIntExtra(RES_ID, R.layout.dashboard);
 		setContentView(resId);
-		grid = findViewById(android.R.id.list);
-		grid.setOnItemLongClickListener(this);
-		flingDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener()
+		pager = findViewById(R.id.pager);
+		pagerAdapter = new GaugePagerAdapter();
+		pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener()
 		{
 			@Override
-			public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy)
+			public void onPageSelected(int position)
 			{
-				if (e1 == null) return false;
-				float dx = e2.getX() - e1.getX();
-				float dy = e2.getY() - e1.getY();
-				if (Math.abs(dx) > 150 && Math.abs(dx) > 2 * Math.abs(dy))
-				{
-					changePage(dx < 0 ? 1 : -1);
-					return true;
-				}
-				return false;
+				page = position;
+				updateDots();
+				limitPids();
 			}
 		});
-
-		// create data adapter
-		adapter = new ObdGaugeAdapter( this,
-									   R.layout.obd_gauge);
 
 		/* get PIDs to be shown */
 		positions = getIntent().getIntArrayExtra(POSITIONS);
@@ -363,7 +486,7 @@ public class DashBoardActivity extends AppCompatActivity
 	{
 		// reset PID limiting
 		ObdProt.resetFixedPid();
-		adapter.clear();
+		removeListeners();
 		// allow sleeping again
 		wakeLock.release();
 		super.onDestroy();
@@ -376,11 +499,8 @@ public class DashBoardActivity extends AppCompatActivity
 	protected void onResume()
 	{
 		super.onResume();
-		// set scaling of dashboard items
+		// build the pages, limits the requested PIDs to the visible one
 		updateDashboardScaling();
-		// limit selected PIDs to selection
-		ObdProt.resetFixedPid();
-		MainActivity.setFixedPids(pidNumbers);
 		// keep the limitation when the vehicle's PID list arrives later
 		mHandler.removeCallbacks(fixedPidRefresher);
 		mHandler.postDelayed(fixedPidRefresher, 3000);
@@ -400,7 +520,7 @@ public class DashBoardActivity extends AppCompatActivity
 	protected void onPause()
 	{
 		mHandler.removeCallbacks(fixedPidRefresher);
-		adapter.clear();
+		removeListeners();
 		super.onPause();
 	}
 
@@ -410,24 +530,7 @@ public class DashBoardActivity extends AppCompatActivity
 		if(event.getKey().equals(EcuDataPv.FIELDS[EcuDataPv.FID_VALUE])
 				&& event.getValue() instanceof Number)
 		{
-			int pos = adapter.getPosition((EcuDataPv)event.getSource());
-			Message msg = mHandler.obtainMessage(MESSAGE_UPDATE_VIEW, pos,0, event.getSource());
-			mHandler.sendMessage(msg);
+			mHandler.sendMessage(mHandler.obtainMessage(MESSAGE_UPDATE_VIEW, event.getSource()));
 		}
-	}
-
-	@Override
-	public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id)
-	{
-		// Set data item to be customized
-		EcuDataPv pv = adapter.getItem(position);
-		EcuDataItem item = EcuDataItems.byMnemonic.get(pv.get(EcuDataPv.FID_MNEMONIC));
-		PidCustomization.item = item;
-
-		// start customization ...
-		Intent intent = new Intent(this, PidCustomization.class);
-		startActivity(intent);
-
-		return true;
 	}
 }

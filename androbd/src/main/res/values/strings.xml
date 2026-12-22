@@ -465,4 +465,13 @@ period of time while the ECU recalibrates itself.
     <string name="jpp_dashboard_empty">Select the gauges for your dashboard first</string>
     <string name="jpp_dashboard_default">Default</string>
     <string name="jpp_dashboard">Dashboard</string>
+    <string name="jpp_add_sensor">Add sensor</string>
+    <string name="jpp_add_page">Add page</string>
+    <string name="jpp_remove_page">Remove this page</string>
+    <string name="jpp_change_sensor">Change sensor</string>
+    <string name="jpp_move_before">Move back</string>
+    <string name="jpp_move_after">Move forward</string>
+    <string name="jpp_remove_sensor">Remove</string>
+    <string name="jpp_customize_sensor">Customize</string>
+    <string name="jpp_sensor_unavailable">(not reported by the car)</string>
 </resources>
