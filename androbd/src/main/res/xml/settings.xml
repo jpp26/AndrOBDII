@@ -30,7 +30,7 @@
             />
 
         <CheckBoxPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="keep_screen_on"
             android:summary="@string/keep_screen_on_description"
             android:title="@string/keep_screen_on"

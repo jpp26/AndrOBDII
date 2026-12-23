@@ -74,6 +74,10 @@ public class MapsActivity extends AppCompatActivity implements JppLocation.Callb
 	protected void onCreate(Bundle savedInstanceState)
 	{
 		super.onCreate(savedInstanceState);
+		if (MainActivity.prefs.getBoolean("keep_screen_on", true))
+		{
+			getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+		}
 		setTitle(R.string.jpp_maps);
 		org.osmdroid.config.IConfigurationProvider cfg = Configuration.getInstance();
 		cfg.setUserAgentValue(getPackageName());

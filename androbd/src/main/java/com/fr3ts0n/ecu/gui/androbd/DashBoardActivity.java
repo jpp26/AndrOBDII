@@ -443,7 +443,7 @@ public class DashBoardActivity extends AppCompatActivity
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
 
 		// keep main display on?
-		if(MainActivity.prefs.getBoolean("keep_screen_on", false))
+		if(MainActivity.prefs.getBoolean("keep_screen_on", true))
 		{
 			getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 		}

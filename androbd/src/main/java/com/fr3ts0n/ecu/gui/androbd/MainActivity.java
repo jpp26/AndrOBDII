@@ -562,6 +562,15 @@ public class MainActivity extends PluginManager
 
         // get preferences
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        // the screen must not lock while the app is in use: enable it once on
+        // installations which already stored the old default (off)
+        if (!prefs.getBoolean("jpp_keep_screen_on_applied", false))
+        {
+            prefs.edit()
+                    .putBoolean(KEEP_SCREEN_ON, true)
+                    .putBoolean("jpp_keep_screen_on_applied", true)
+                    .apply();
+        }
         // register for later changes
         prefs.registerOnSharedPreferenceChangeListener(this);
 
@@ -1223,7 +1232,7 @@ public class MainActivity extends PluginManager
         // keep main display on?
         if (key == null || KEEP_SCREEN_ON.equals(key))
         {
-            getWindow().addFlags(prefs.getBoolean(KEEP_SCREEN_ON, false)
+            getWindow().addFlags(prefs.getBoolean(KEEP_SCREEN_ON, true)
                     ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                     : 0);
         }

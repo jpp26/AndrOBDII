@@ -35,6 +35,10 @@ public class TripsActivity extends AppCompatActivity
 	protected void onCreate(Bundle savedInstanceState)
 	{
 		super.onCreate(savedInstanceState);
+		if (MainActivity.prefs.getBoolean("keep_screen_on", true))
+		{
+			getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+		}
 		setTitle(R.string.jpp_trips);
 
 		android.widget.LinearLayout root = new android.widget.LinearLayout(this);
